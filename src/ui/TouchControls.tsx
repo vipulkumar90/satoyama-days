@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { Btn, Input } from '../core/input'
 
 const PAD: { b: Btn; label: string; cls: string }[] = [
@@ -7,13 +8,13 @@ const PAD: { b: Btn; label: string; cls: string }[] = [
 
 export function TouchControls({ input }: { input: Input }) {
   return (
-    <div className="touch" aria-label="Touch controls">
+    <div className="touch" aria-label={t('touchcontrols.controls')}>
       <div className="dpad">
         {PAD.map(({ b, label, cls }) => (
           <button
             key={b}
             className={`pad ${cls}`}
-            aria-label={b}
+            aria-label={t(`touchcontrols.${b}`)}
             onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); input.press(b) }}
             onPointerUp={() => input.release(b)}
             onPointerCancel={() => input.release(b)}
@@ -21,7 +22,7 @@ export function TouchControls({ input }: { input: Input }) {
           >{label}</button>
         ))}
       </div>
-      <button className="act" aria-label="Action" onPointerDown={() => input.pressAct()} onContextMenu={(e) => e.preventDefault()}>A</button>
+      <button className="act" aria-label={t('touchcontrols.action')} onPointerDown={() => input.pressAct()} onContextMenu={(e) => e.preventDefault()}>A</button>
     </div>
   )
 }

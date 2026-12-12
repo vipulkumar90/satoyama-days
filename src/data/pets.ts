@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { Pet } from '../game/state'
 
 export type Species = { id: string; name: string; jp: string; icon: string; adoptable: boolean; likes: string; pet: string; body: string; belly: string; accent: string; gift: string[] }
@@ -10,15 +11,19 @@ export const SPECIES: Species[] = [
   { id: 'rabbit', name: 'Rabbit', jp: '兎', icon: '🐇', adoptable: false, likes: 'cabbage', pet: 'Usagi', body: '#f4f1e8', belly: '#ffffff', accent: '#f4a3d0', gift: ['gift:Clover', 'cabbage'] },
 ]
 export const species = (id: string) => SPECIES.find((s) => s.id === id)!
+export const petName = ({ species: id, name }: Pick<Pet, 'species' | 'name'>) => {
+  const sp = species(id)
+  return name === sp.pet ? t(`petName.${id}`) : name
+}
 
 /** Affection phases: enter phase i at PHASES[i] affection. Behaviour and reward per phase are listed in PHASE_INFO. */
 export const PHASES = [0, 15, 35, 60, 85]
 export const PHASE_INFO = [
-  { name: 'Wary', reward: 0, note: 'Keeps its distance.' },
-  { name: 'Curious', reward: 20, note: 'Stays near you.' },
-  { name: 'Friendly', reward: 50, note: 'Follows you around.' },
-  { name: 'Buddy', reward: 100, note: 'Brings you a gift every morning.' },
-  { name: 'Best friend', reward: 200, note: 'Waters your crops at dawn.' },
+  { get name() { return t('phase.wary') }, reward: 0, get note() { return t('phase.wary.note') } },
+  { get name() { return t('phase.curious') }, reward: 20, get note() { return t('phase.curious.note') } },
+  { get name() { return t('phase.friendly') }, reward: 50, get note() { return t('phase.friendly.note') } },
+  { get name() { return t('phase.buddy') }, reward: 100, get note() { return t('phase.buddy.note') } },
+  { get name() { return t('phase.best') }, reward: 200, get note() { return t('phase.best.note') } },
 ]
 export const phaseOf = (affection: number) => PHASES.reduce((p, at, i) => (affection >= at ? i : p), 0)
 

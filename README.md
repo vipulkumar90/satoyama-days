@@ -6,7 +6,7 @@ A cozy 8-bit farming game set in a Japanese mountain village. Grow vegetables, f
 ![Farm on desktop](docs/screenshots/pc-farm.png)
 ![Character creator](docs/screenshots/creator.png)
 
-**Live link:** _not deployed yet — connect this repo to Cloudflare Pages (framework Vite, output `dist`)._
+**Live:** https://satoyama-days.career-bloom.workers.dev  ·  English and 日本語 (follows your browser language; toggle on the title screen or pause menu).
 
 ## Play
 - **Move:** WASD / arrows, or the on-screen pad on phones. **Act:** Space / E / Enter, or the A button. **Bag:** B. **Menu:** Esc.
@@ -25,6 +25,6 @@ npm run build
 ```
 
 ## Tech
-Vite, React, TypeScript (strict), Canvas 2D procedural pixel art (no image assets), Vitest. Game rules are pure TypeScript in `src/game` and `src/data`; saves go through a pluggable key-value store (`localStorage`, or the OpenGame SDK storage when hosted in OpenGame Studio).
+Vite, React, TypeScript (strict), Canvas 2D procedural pixel art and WebAudio music (no asset files), Vitest. Hosted on Cloudflare Workers static assets (`npm run build && npx wrangler deploy`). Game rules are pure TypeScript in `src/game` and `src/data`; saves go through a pluggable key-value store (`localStorage`, or the OpenGame SDK storage when hosted in OpenGame Studio).
 
 All art, names and text are original.

@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState } from 'react'
 import { Modal } from './Panels'
 import { bouquetPrice, cropDef, CROPS, DISHES, itemInfo } from '../data/items'
@@ -14,13 +15,13 @@ export function Kitchen({ s, onClose, say, bump }: P) {
   const [, force] = useState(0)
   const run = (msg: string | null) => { if (msg) { say(msg); mark(s, 'did_craft') } force((x) => x + 1); bump() }
   return (
-    <Modal title="Kitchen" onClose={onClose}>
+    <Modal title={t('craft.kitchen')} onClose={onClose}>
       <div className="row" role="tablist">
-        {(['pickle', 'jam', 'dish'] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} className="btn small" aria-pressed={tab === t} onClick={() => setTab(t)}>{t === 'pickle' ? '🥒 Tsukemono' : t === 'jam' ? '🍯 Jam' : '🍲 Dishes'}</button>)}
+        {(['pickle', 'jam', 'dish'] as const).map((kind) => <button key={kind} role="tab" aria-selected={tab === kind} className="btn small" aria-pressed={tab === kind} onClick={() => setTab(kind)}>{kind === 'pickle' ? t('craft.pickleTab') : kind === 'jam' ? t('craft.jamTab') : t('craft.dishTab')}</button>)}
       </div>
       <div className="list">
-        {tab === 'pickle' && (owned(s, isVeg).length ? owned(s, isVeg).map((id) => <button key={id} className="btn" onClick={() => run(pickle(s, id))}><span>{cropDef(id)?.icon} Pickle {cropDef(id)?.name} <small>have {have(s, id)}</small></span><small>→ 🪙{itemInfo(`pickle:${id}`).price}</small></button>) : <p className="muted">Harvest a vegetable first. 1 vegetable → 1 jar.</p>)}
-        {tab === 'jam' && (owned(s, isFruit).length ? owned(s, isFruit).map((id) => <button key={id} className="btn" disabled={have(s, id) < JAM_FRUIT} onClick={() => run(jam(s, id))}><span>{itemInfo(id).icon} {itemInfo(id).name} jam <small>need {JAM_FRUIT}, have {have(s, id)}</small></span><small>→ 🪙{itemInfo(`jam:${id}`).price}</small></button>) : <p className="muted">Collect strawberries or orchard fruit. {JAM_FRUIT} fruit → 1 jar.</p>)}
+        {tab === 'pickle' && (owned(s, isVeg).length ? owned(s, isVeg).map((id) => <button key={id} className="btn" onClick={() => run(pickle(s, id))}><span>{cropDef(id)?.icon} {t('craft.pickleAction', { name: itemInfo(id).name })} <small>{t('craft.have', { count: have(s, id) })}</small></span><small>→ 🪙{itemInfo(`pickle:${id}`).price}</small></button>) : <p className="muted">{t('craft.pickleHelp')}</p>)}
+        {tab === 'jam' && (owned(s, isFruit).length ? owned(s, isFruit).map((id) => <button key={id} className="btn" disabled={have(s, id) < JAM_FRUIT} onClick={() => run(jam(s, id))}><span>{itemInfo(id).icon} {itemInfo(`jam:${id}`).name} <small>{t('craft.need', { need: JAM_FRUIT, count: have(s, id) })}</small></span><small>→ 🪙{itemInfo(`jam:${id}`).price}</small></button>) : <p className="muted">{t('craft.jamHelp', { count: JAM_FRUIT })}</p>)}
         {tab === 'dish' && DISHES.map((d) => {
           const ok = Object.entries(d.needs).every(([id, n]) => have(s, id) >= n)
           return <button key={d.id} className="btn" disabled={!ok} onClick={() => run(cook(s, d.id))}><span>{d.icon} {d.name} <small>{Object.entries(d.needs).map(([id, n]) => `${itemInfo(id).name}×${n}`).join(', ')}</small></span><small>→ 🪙{d.price}</small></button>
@@ -36,17 +37,17 @@ export function FlowerStand({ s, onClose, say, bump }: P) {
   const left = (id: string) => have(s, id) - stems.filter((x) => x === id).length
   const tie = () => {
     const id = bouquet(s, stems)
-    if (id) { mark(s, 'did_craft'); say(`Tied a ${itemInfo(id).name} worth 🪙${itemInfo(id).price}! 💐`); setStems([]); bump() }
+    if (id) { mark(s, 'did_craft'); say(t('craft.tied', { name: itemInfo(id).name, price: itemInfo(id).price })); setStems([]); bump() }
   }
   return (
-    <Modal title="Flower stand" onClose={onClose}>
-      <p className="muted">Pick 3 stems. Three different flowers look best (+40%); matching stems +20%.</p>
+    <Modal title={t('craft.flowers')} onClose={onClose}>
+      <p className="muted">{t('craft.flowerHelp')}</p>
       <div className="list">
-        {flowers.length === 0 && <p className="muted">Grow and harvest some flowers first.</p>}
-        {flowers.map((id) => <button key={id} className="btn" disabled={left(id) < 1 || stems.length >= 3} onClick={() => setStems([...stems, id])}><span>{CROPS.find((c) => c.id === id)?.icon} {itemInfo(id).name} ×{left(id)}</span><small>add</small></button>)}
+        {flowers.length === 0 && <p className="muted">{t('craft.growFlowers')}</p>}
+        {flowers.map((id) => <button key={id} className="btn" disabled={left(id) < 1 || stems.length >= 3} onClick={() => setStems([...stems, id])}><span>{CROPS.find((c) => c.id === id)?.icon} {itemInfo(id).name} ×{left(id)}</span><small>{t('craft.addStem')}</small></button>)}
       </div>
-      <p>Bouquet: {stems.length ? stems.map((id) => cropDef(id)?.icon).join(' ') : '—'} {stems.length === 3 && <b>→ 🪙{bouquetPrice(stems)}</b>}</p>
-      <div className="row"><button className="btn" onClick={() => setStems([])}>Clear</button><button className="btn primary" disabled={stems.length !== 3} onClick={tie}>Tie bouquet</button></div>
+      <p>{t('craft.bouquet', { flowers: stems.length ? stems.map((id) => cropDef(id)?.icon).join(' ') : '—' })} {stems.length === 3 && <b>→ 🪙{bouquetPrice(stems)}</b>}</p>
+      <div className="row"><button className="btn" onClick={() => setStems([])}>{t('craft.clear')}</button><button className="btn primary" disabled={stems.length !== 3} onClick={tie}>{t('craft.tie')}</button></div>
     </Modal>
   )
 }

@@ -1,3 +1,4 @@
+import { getLang, setLang, t } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { createInput } from '../core/input'
 import { isMuted, setMuted, sfx } from '../core/sfx'
@@ -40,18 +41,18 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
   useEffect(() => { if (!s.flags.intro) { s.flags.intro = 1; setPanel('intro') } }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const setPanel = (p: PanelId) => { panelRef.current = p; setPanelState(p); if (p === 'menu') void store.listSaves(profile.id).then(setSaves) }
-  const say = (m: string) => { /Harvest|Picked|Tied|Made|Cooked|\+🪙|arrives/.test(m) ? sfx.coin() : /trusts|pet |munch|now /i.test(m) ? sfx.love() : /Not|Nothing|does not|have|already|Pick/.test(m) ? sfx.nope() : sfx.ok(); setToast(m); window.setTimeout(() => setToast((t) => (t === m ? '' : t)), 2400) }
+  const say = (m: string) => { /Harvest|Picked|Tied|Made|Cooked|\+🪙|arrives|収穫しました|取りました！|ができました|が入ります/.test(m) ? sfx.coin() : /trusts|pet |munch|now |仲よくなったよ|をなでました|もぐもぐ食べました/i.test(m) ? sfx.love() : /Not|Nothing|does not|have|already|Pick|何もできません|種を選びましょう|今の季節には育ちません|ごきげんです|食べ物がありません|お金が足りません/.test(m) ? sfx.nope() : sfx.ok(); setToast(m); window.setTimeout(() => setToast((t) => (t === m ? '' : t)), 2400) }
   const refreshHud = () => setHud({ day: s.day, time: clockText(s.minutes), season: seasonOf(s.day), gold: s.gold, seed: s.seed ? (cropDef(s.seed)?.icon ?? '') : '' })
   const bump = () => { refreshHud(); setTick((t) => t + 1) }
   const save = async (slot: Slot, quiet = false) => {
-    try { await store.save(profile.id, slot, s); if (!quiet) say(slot === 'auto' ? 'Autosaved' : `Saved to slot ${slot.slice(-1)}`) }
-    catch { say('Could not save (storage full?)') }
+    try { await store.save(profile.id, slot, s); if (!quiet) say(slot === 'auto' ? t('gameview.autosaved') : t('gameview.saved', { slot: slot.slice(-1) })) }
+    catch { say(t('gameview.saveError')) }
     setSaves(await store.listSaves(profile.id))
   }
   const night = (why: string) => {
     const r = endDay(s)
     spawnWild(s)
-    const bits = [why, `Day ${s.day}, ${seasonOf(s.day)}.`, r.earned ? `🪙 ${r.earned} from the box.` : '', ...r.gifts, r.helped ? `Helpers watered ${r.helped} plots.` : '']
+    const bits = [why, t('gameview.newDay', { day: s.day, season: t(`season.${seasonOf(s.day)}`) }), r.earned ? t('gameview.earned', { gold: r.earned }) : '', ...r.gifts, r.helped ? t('gameview.helped', { count: r.helped }) : '']
     say(bits.filter(Boolean).join(' '))
     void save('auto', true)
     refreshHud()
@@ -93,7 +94,7 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
           if (a.open) setPanel(a.open)
           refreshHud()
         }
-        if (advanceClock(s, dt)) night('You were so sleepy…')
+        if (advanceClock(s, dt)) night(t('gameview.sleepy'))
         autoT += dt
         if (autoT > 60) { autoT = 0; void save('auto', true) }
       } else input.takeAct()
@@ -146,14 +147,14 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
     <div className="game">
       <header className="hud">
         <span className="who">{profile.name}</span>
-        <span className="when"><span className="long">{hud.season} · Day {hud.day}</span><span className="short">{SEASON_ICON[hud.season]} D{hud.day}</span> · {hud.time}</span>
+        <span className="when"><span className="long">{t('gameview.day', { season: t(`season.${hud.season}`), day: hud.day })}</span><span className="short">{SEASON_ICON[hud.season]} {t('gameview.shortDay', { day: hud.day })}</span> · {hud.time}</span>
         <span className="gold">🪙 {hud.gold}</span>
-        <button className="btn small" onClick={() => setPanel('guide')} aria-label="Guide">📖</button>
-        <button className="btn small" onClick={() => setPanel('pets')} aria-label="Animals">🐾</button>
-        <button className="btn small" onClick={() => setPanel('bag')} aria-label="Bag" title={`Planting ${hud.seed}`}>🎒</button>
-        <button className="btn small" onClick={() => setPanel('menu')} aria-label="Menu">☰</button>
+        <button className="btn small" onClick={() => setPanel('guide')} aria-label={t('guide')}>📖</button>
+        <button className="btn small" onClick={() => setPanel('pets')} aria-label={t('gameview.animals')}>🐾</button>
+        <button className="btn small" onClick={() => setPanel('bag')} aria-label={t('bag')} title={t('gameview.planting', { seed: hud.seed })}>🎒</button>
+        <button className="btn small" onClick={() => setPanel('menu')} aria-label={t('gameview.menu')}>☰</button>
       </header>
-      <div className="stage" ref={wrap}><canvas ref={canvas} aria-label="Farm" /></div>
+      <div className="stage" ref={wrap}><canvas ref={canvas} aria-label={t('gameview.farm')} /></div>
       <TouchControls input={input} />
       {toast && <div className="toast" role="status">{toast}</div>}
       {panel === 'bag' && <Bag {...P} />}
@@ -161,21 +162,22 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
       {panel === 'taming' && <Taming {...P} wildId={wildId} />}
       {panel === 'shop' && <Shop {...P} />}
       {panel === 'box' && <ShipBox {...P} />}
-      {panel === 'sleep' && <SleepPrompt onClose={close} onYes={() => { close(); night('Good night. 😴') }} />}
+      {panel === 'sleep' && <SleepPrompt onClose={close} onYes={() => { close(); night(t('gameview.goodNight')) }} />}
       {panel === 'kitchen' && <Kitchen {...P} />}
       {panel === 'flowers' && <FlowerStand {...P} />}
       {panel === 'intro' && <Intro onClose={close} />}
       {panel === 'guide' && <Guide s={s} onClose={close} />}
       {panel === 'shrine' && <Shrine {...P} />}
       {panel === 'menu' && (
-        <Modal title="Paused" onClose={close}>
+        <Modal title={t('gameview.paused')} onClose={close}>
           {(['manual1', 'manual2', 'manual3'] as Slot[]).map((slot) => {
             const m = saves.find((x) => x.slot === slot)
-            return <button key={slot} className="btn" onClick={() => void save(slot)}>Save to slot {slot.slice(-1)} <small>{m ? `Day ${m.day} · 🪙${m.gold}` : 'empty'}</small></button>
+            return <button key={slot} className="btn" onClick={() => void save(slot)}>{t('gameview.saveSlot', { slot: slot.slice(-1) })} <small>{m ? t('saveDetails', { day: m.day, gold: m.gold }) : t('gameview.emptySlot')}</small></button>
           })}
-          <button className="btn" aria-pressed={muted} onClick={() => { setMuted(!muted); setMutedState(!muted) }}>{muted ? '🔇 Sound off' : '🔊 Sound on'}</button>
-          <button className="btn primary" onClick={close}>Resume</button>
-          <button className="btn" onClick={() => void quit()}>Save &amp; quit to title</button>
+          <button className="btn" aria-pressed={muted} onClick={() => { setMuted(!muted); setMutedState(!muted) }}>{muted ? t('gameview.soundOff') : t('gameview.soundOn')}</button>
+          <button className="btn small" onClick={() => setLang(getLang() === 'en' ? 'ja' : 'en')}>{t('language')}</button>
+          <button className="btn primary" onClick={close}>{t('gameview.resume')}</button>
+          <button className="btn" onClick={() => void quit()}>{t('gameview.quit')}</button>
         </Modal>
       )}
     </div>

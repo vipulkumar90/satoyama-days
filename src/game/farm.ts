@@ -1,5 +1,6 @@
-import { cropDef, FRUIT_TREES, itemInfo } from '../data/items'
-import { phaseOf, PHASE_INFO, species } from '../data/pets'
+import { t } from '../i18n'
+import { cropDef, FRUIT_TREES, itemInfo, localName } from '../data/items'
+import { petName, phaseOf, PHASE_INFO, species } from '../data/pets'
 import type { GameState, Pet } from './state'
 import { facingTile, FIELD, inField, isSolid, MAP, seasonIndex, STATIONS, TILE, treeAt, type Station } from './world'
 import { T } from '../art/tiles'
@@ -20,17 +21,17 @@ function creatureNear<T extends { x: number; y: number }>(list: T[], s: GameStat
 
 export function petPet(s: GameState, p: Pet): string {
   const sp = species(p.species)
-  if (p.petted) return `${p.name} is happy already. 💕`
+  if (p.petted) return t('farm.petted', { name: petName(p) })
   p.petted = true; mark(s, 'did_pet')
-  return gainAffection(s, p, 4, `You pet ${p.name}. ${sp.icon}`)
+  return gainAffection(s, p, 4, t('farm.pet', { name: petName(p), icon: sp.icon }))
 }
 export function feedPet(s: GameState, p: Pet): string {
   const sp = species(p.species)
   const food = have(s, sp.likes) ? sp.likes : Object.keys(s.inventory).find((id) => ['veg', 'fruit'].includes(cropDef(id)?.kind ?? '') && have(s, id))
-  if (p.fed) return `${p.name} is full for today.`
-  if (!food) return `You have nothing ${p.name} would eat.`
+  if (p.fed) return t('farm.full', { name: petName(p) })
+  if (!food) return t('farm.noFood', { name: petName(p) })
   give(s, food, -1); p.fed = true
-  return gainAffection(s, p, food === sp.likes ? 8 : 4, `${p.name} munches ${itemInfo(food).name}!`)
+  return gainAffection(s, p, food === sp.likes ? 8 : 4, t('farm.fed', { name: petName(p), food: itemInfo(food).name }))
 }
 export function gainAffection(s: GameState, p: Pet, n: number, msg: string): string {
   const before = p.phase
@@ -39,7 +40,7 @@ export function gainAffection(s: GameState, p: Pet, n: number, msg: string): str
   if (p.phase > before) {
     const info = PHASE_INFO[p.phase]
     s.gold += info.reward
-    return `${msg} ${p.name} is now ${info.name}! ${info.note} (+🪙${info.reward})`
+    return t('farm.phase', { message: msg, name: petName(p), phase: info.name, note: info.note, reward: info.reward })
   }
   return msg
 }
@@ -58,35 +59,35 @@ export function interact(s: GameState): Act {
   const tree = treeAt(tx, ty)
   if (tree) {
     const ripe = seasonIndex(s.day) === tree.season && s.day >= (s.trees[tree.id] ?? 0)
-    if (!ripe) return { msg: seasonIndex(s.day) === tree.season ? 'The fruit is not ripe yet.' : `${tree.name} fruit comes in another season.` }
+    if (!ripe) return { msg: seasonIndex(s.day) === tree.season ? t('farm.unripe') : t('farm.fruitSeason', { name: localName(tree) }) }
     s.trees[tree.id] = s.day + 2
     give(s, tree.id)
-    return { msg: `Picked a ${tree.name}! ${tree.icon}` }
+    return { msg: t('farm.picked', { name: localName(tree), icon: tree.icon }) }
   }
 
   const soil = s.soil[k]
   if (!soil) {
-    if (!inField(tx, ty) || isSolid(tx, ty) || MAP[ty]?.[tx] === T.PATH) return { msg: 'Nothing to do here.' }
+    if (!inField(tx, ty) || isSolid(tx, ty) || MAP[ty]?.[tx] === T.PATH) return { msg: t('farm.nothing') }
     s.soil[k] = { watered: false }; mark(s, 'did_till')
-    return { msg: 'Tilled the soil.' }
+    return { msg: t('farm.tilled') }
   }
   if (!soil.crop) {
     const def = s.seed ? cropDef(s.seed) : undefined
-    if (!def || !have(s, `seed:${def.id}`)) return { msg: 'Pick seeds in your bag (🎒) first.' }
-    if (!def.seasons.includes(seasonIndex(s.day))) return { msg: `${def.name} does not grow in this season.` }
+    if (!def || !have(s, `seed:${def.id}`)) return { msg: t('farm.pickSeed') }
+    if (!def.seasons.includes(seasonIndex(s.day))) return { msg: t('farm.cropSeason', { name: localName(def) }) }
     give(s, `seed:${def.id}`, -1)
     soil.crop = { id: def.id, age: 0 }; mark(s, 'did_plant')
-    return { msg: `Planted ${def.name}. Water it each day!` }
+    return { msg: t('farm.planted', { name: localName(def) }) }
   }
   const def = cropDef(soil.crop.id)!
   if (soil.crop.age >= def.days) {
     give(s, def.id)
     soil.crop = undefined; mark(s, 'did_harvest')
-    return { msg: `Harvested ${def.name}! ${def.icon}` }
+    return { msg: t('farm.harvested', { name: localName(def), icon: def.icon }) }
   }
-  if (soil.watered) return { msg: 'Already watered. It grows overnight.' }
+  if (soil.watered) return { msg: t('farm.alreadyWatered') }
   soil.watered = true; mark(s, 'did_water')
-  return { msg: 'Watered. 💧' }
+  return { msg: t('farm.watered') }
 }
 
 export type DayReport = { earned: number; gifts: string[]; helped: number }
@@ -109,7 +110,7 @@ export function endDay(s: GameState): DayReport {
     if (p.phase >= 3) {
       const sp = species(p.species)
       const g = sp.gift[Math.floor(Math.random() * sp.gift.length)]
-      give(s, g); gifts.push(`${p.name} brought ${itemInfo(g).name}`)
+      give(s, g); gifts.push(t('farm.gift', { name: petName(p), item: itemInfo(g).name }))
     }
     p.petted = false; p.fed = false
   }

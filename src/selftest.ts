@@ -1,3 +1,5 @@
+import { itemInfo } from './data/items'
+import { t } from './i18n'
 import { cook, jam, pickle } from './game/craft'
 import { endDay, interact } from './game/farm'
 import { normalize, newGame } from './game/state'
@@ -22,7 +24,8 @@ export function runSelfTests(): Record<string, Check> {
     interact(s); interact(s); interact(s)
     for (let i = 0; i < 2; i++) { endDay(s); interact(s) }
     endDay(s)
-    return /Harvested/.test(interact(s).msg ?? '') && s.inventory.daikon === 1
+    const { name, icon } = itemInfo('daikon')
+    return interact(s).msg === t('farm.harvested', { name, icon }) && s.inventory.daikon === 1
   })
   check('unwatered-crops-never-die', () => { const s = field(); interact(s); interact(s); endDay(s); endDay(s); return Object.values(s.soil)[0].crop?.age === 0 })
   check('shipping-box-pays-at-dawn', () => { const s = field(); s.shipping = { daikon: 2 }; const g = s.gold; endDay(s); return s.gold === g + 70 })
