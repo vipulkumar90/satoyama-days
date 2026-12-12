@@ -1,3 +1,4 @@
+import { Ico } from './Ico'
 import { getLang, t } from '../i18n'
 import { useState, type ReactNode } from 'react'
 import { CROPS, itemInfo, FRUIT_TREES, localName } from '../data/items'
@@ -33,7 +34,7 @@ export function Bag({ s, onClose, bump }: P) {
               <span>{it.icon} {it.name} ×{n}</span><small>{s.seed === seedId ? t('panels.planting') : t('panels.select')}</small>
             </button>
           ) : (
-            <div key={id} className="item"><span>{it.icon} {it.name} ×{n}</span><small>🪙{it.price}</small></div>
+            <div key={id} className="item"><span>{it.icon} {it.name} ×{n}</span><small><Ico n="coin" />{it.price}</small></div>
           )
         })}
       </div>
@@ -55,7 +56,7 @@ export function Shop({ s, onClose, say, bump }: P) {
         {sorted.map((c) => (
           <button key={c.id} className="btn" onClick={() => buy(c.id, c.seed, localName(c))}>
             <span>{c.icon} {localName(c)} <small>{getLang() === 'en' && `${c.jp} · `}{t('panels.growDays', { days: c.days })} · {c.seasons.map((x) => t(`season.short.${SEASONS[x]}`)).join('/')}</small></span>
-            <small className={c.seasons.includes(season) ? 'good' : ''}>🪙{c.seed}</small>
+            <small className={c.seasons.includes(season) ? 'good' : ''}><Ico n="coin" />{c.seed}</small>
           </button>
         ))}
       </div>
@@ -74,7 +75,7 @@ export function ShipBox({ s, onClose, say, bump }: P) {
     <Modal title={t('panels.shipping')} onClose={onClose}>
       <p className="muted">{t('panels.paid', { total })}</p>
       <div className="list">
-        {sellable.map(([id, n]) => <button key={id} className="btn" onClick={() => move(id, 1)} onContextMenu={(e) => { e.preventDefault(); move(id, n) }}><span>{itemInfo(id).icon} {itemInfo(id).name} ×{n}</span><small>+1 · 🪙{itemInfo(id).price}</small></button>)}
+        {sellable.map(([id, n]) => <button key={id} className="btn" onClick={() => move(id, 1)} onContextMenu={(e) => { e.preventDefault(); move(id, n) }}><span>{itemInfo(id).icon} {itemInfo(id).name} ×{n}</span><small>+1 · <Ico n="coin" />{itemInfo(id).price}</small></button>)}
         {sellable.length === 0 && <p className="muted">{t('panels.nothingToShip')}</p>}
       </div>
       {shipped.length > 0 && <><h3>{t('panels.inBox')}</h3><div className="list">{shipped.map(([id, n]) => <button key={id} className="btn" onClick={() => takeBack(id)}><span>{itemInfo(id).icon} {itemInfo(id).name} ×{n}</span><small>{t('panels.takeBack')}</small></button>)}</div></>}

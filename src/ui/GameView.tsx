@@ -23,6 +23,8 @@ import { Guide, Intro, Shrine } from './Story'
 import { advanceClock, clockText, H, seasonIndex, seasonOf, step, W } from '../game/world'
 import { endDay, interact, seedSlots } from '../game/farm'
 import { Hotbar } from './Hotbar'
+import { Ico } from './Ico'
+import { Minimap } from './Minimap'
 import { previewAction } from '../game/preview'
 import { TouchControls } from './TouchControls'
 import { Bag, Modal, ShipBox, Shop, SleepPrompt } from './Panels'
@@ -209,13 +211,14 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
       <header className="hud">
         <span className="who">{profile.name}</span>
         <span className="when"><span className="long">{t('gameview.day', { season: t(`season.${hud.season}`), day: hud.day })}</span><span className="short">{SEASON_ICON[hud.season]} {t('gameview.shortDay', { day: hud.day })}</span> · {hud.time}</span>
-        <span className="gold">🪙 {hud.gold}</span>
-        <button className="btn small" onClick={() => setPanel('guide')} aria-label={t('guide')}>📖</button>
-        <button className="btn small" onClick={() => setPanel('pets')} aria-label={t('gameview.animals')}>🐾</button>
-        <button className="btn small" onClick={() => setPanel('bag')} aria-label={t('bag')} title={t('gameview.planting', { seed: hud.seed })}>🎒</button>
-        <button className="btn small" onClick={() => setPanel('menu')} aria-label={t('gameview.menu')}>☰</button>
+        <span className="gold"><Ico n="coin" /> {hud.gold}</span>
+        <button className="btn small" onClick={() => setPanel('guide')} aria-label={t('guide')}><Ico n="book" size={20} /></button>
+        <button className="btn small" onClick={() => setPanel('pets')} aria-label={t('gameview.animals')}><Ico n="paw" size={20} /></button>
+        <button className="btn small" onClick={() => setPanel('bag')} aria-label={t('bag')} title={t('gameview.planting', { seed: hud.seed })}><Ico n="bag" size={20} /></button>
+        <button className="btn small" onClick={() => setPanel('menu')} aria-label={t('gameview.menu')}><Ico n="gear" size={20} /></button>
       </header>
       <div className="stage" ref={wrap}><canvas ref={canvas} aria-label={t('gameview.farm')} onPointerDown={(e) => { if (panelRef.current) return; const r = e.currentTarget.getBoundingClientRect(); input.setTarget(view.camX + (e.clientX - r.left) / view.k, view.camY + (e.clientY - r.top) / view.k) }} /></div>
+      <Minimap s={s} />
       <Hotbar s={s} bump={bump} />
       {promptId && !panel && <div className="prompt" role="status"><kbd>{coarse ? 'A' : 'E'}</kbd> {t(`prompt.${promptId}`)}</div>}
       <TouchControls input={input} />
