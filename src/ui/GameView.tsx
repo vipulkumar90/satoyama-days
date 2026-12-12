@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { createInput } from '../core/input'
+import { isMuted, setMuted, sfx } from '../core/sfx'
 import type { Profile, SaveMeta, SaveStore, Slot } from '../core/save'
 import { makeAtlas, T, TILE } from '../art/tiles'
 import { drawPlayer } from '../art/player'
 import { drawCrop, FRUIT_DOT } from '../art/crops'
-import { C } from '../art/palette'
 import { cropDef, FRUIT_TREES } from '../data/items'
 import type { GameState } from '../game/state'
 import { drawAnimal } from '../art/animals'
@@ -17,14 +17,17 @@ import { endDay, interact } from '../game/farm'
 import { TouchControls } from './TouchControls'
 import { Bag, Modal, ShipBox, Shop, SleepPrompt } from './Panels'
 
-const VW = 240, VH = 160 // logical pixels
+// Logical view size is chosen from the screen (see fit()): phones get a taller, closer view; big screens see more of the map.
+const SEASON_ICON: Record<string, string> = { Spring: '🌸', Summer: '🌻', Autumn: '🍁', Winter: '❄️' }
 type PanelId = null | 'menu' | 'bag' | 'shop' | 'box' | 'sleep' | 'kitchen' | 'flowers' | 'shrine' | 'taming' | 'pets' | 'intro' | 'guide'
 
 export function GameView({ profile, initial, store, onExit }: { profile: Profile; initial: GameState; store: SaveStore; onExit: () => void }) {
+  const view = useRef({ w: 240, h: 160 }).current
   const canvas = useRef<HTMLCanvasElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const [s] = useState(() => { const g = structuredClone(initial); if (!g.wild.length) spawnWild(g); return g })
   const [wildId, setWildId] = useState('')
+  const [muted, setMutedState] = useState(isMuted)
   const [input] = useState(createInput)
   const panelRef = useRef<PanelId>(null)
   const [panel, setPanelState] = useState<PanelId>(null)
@@ -35,7 +38,7 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
   useEffect(() => { if (!s.flags.intro) { s.flags.intro = 1; setPanel('intro') } }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const setPanel = (p: PanelId) => { panelRef.current = p; setPanelState(p); if (p === 'menu') void store.listSaves(profile.id).then(setSaves) }
-  const say = (m: string) => { setToast(m); window.setTimeout(() => setToast((t) => (t === m ? '' : t)), 2400) }
+  const say = (m: string) => { /Harvest|Picked|Tied|Made|Cooked|\+🪙|arrives/.test(m) ? sfx.coin() : /trusts|pet |munch|now /i.test(m) ? sfx.love() : /Not|Nothing|does not|have|already|Pick/.test(m) ? sfx.nope() : sfx.ok(); setToast(m); window.setTimeout(() => setToast((t) => (t === m ? '' : t)), 2400) }
   const refreshHud = () => setHud({ day: s.day, time: clockText(s.minutes), season: seasonOf(s.day), gold: s.gold, seed: s.seed ? (cropDef(s.seed)?.icon ?? '') : '' })
   const bump = () => { refreshHud(); setTick((t) => t + 1) }
   const save = async (slot: Slot, quiet = false) => {
@@ -57,9 +60,13 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
     g.imageSmoothingEnabled = false
     input.attach()
     const fit = () => {
-      const r = wrap.current!.getBoundingClientRect()
-      const k = Math.max(1, Math.floor(Math.min(r.width / VW, r.height / VH) * 4) / 4)
-      cv.style.width = `${VW * k}px`; cv.style.height = `${VH * k}px`
+      const el = wrap.current!, pad = parseFloat(getComputedStyle(el).paddingBottom) || 0
+      const aw = el.clientWidth, ah = el.clientHeight - pad
+      const k = Math.max(2, Math.min(4, Math.floor((aw / 180) * 4) / 4))
+      view.w = Math.max(64, Math.floor(aw / k)); view.h = Math.max(64, Math.floor(ah / k))
+      cv.width = view.w; cv.height = view.h // resizing resets context state
+      g.imageSmoothingEnabled = false
+      cv.style.width = `${view.w * k}px`; cv.style.height = `${view.h * k}px`
     }
     fit()
     const ro = new ResizeObserver(fit)
@@ -89,9 +96,10 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
         if (autoT > 60) { autoT = 0; void save('auto', true) }
       } else input.takeAct()
 
-      const camX = Math.max(0, Math.min(W * TILE - VW, Math.round(s.player.x - VW / 2)))
-      const camY = Math.max(0, Math.min(H * TILE - VH, Math.round(s.player.y - VH / 2 - 8)))
-      g.fillStyle = C.grassA
+      const VW = view.w, VH = view.h
+      const follow = (p: number, world: number, v: number) => (world <= v ? Math.round(-(v - world) / 2) : Math.max(0, Math.min(world - v, Math.round(p - v / 2))))
+      const camX = follow(s.player.x, W * TILE, VW), camY = follow(s.player.y - 8, H * TILE, VH)
+      g.fillStyle = '#2f5a2c'
       g.fillRect(0, 0, VW, VH)
       const x0 = Math.floor(camX / TILE), x1 = Math.floor((camX + VW) / TILE), y0 = Math.floor(camY / TILE), y1 = Math.floor((camY + VH) / TILE)
       for (let ty = y0; ty <= y1; ty++)
@@ -135,15 +143,15 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
   return (
     <div className="game">
       <header className="hud">
-        <span>{profile.name}</span>
-        <span>{hud.season} · Day {hud.day} · {hud.time}</span>
-        <span>🪙 {hud.gold}</span>
+        <span className="who">{profile.name}</span>
+        <span className="when"><span className="long">{hud.season} · Day {hud.day}</span><span className="short">{SEASON_ICON[hud.season]} D{hud.day}</span> · {hud.time}</span>
+        <span className="gold">🪙 {hud.gold}</span>
         <button className="btn small" onClick={() => setPanel('guide')} aria-label="Guide">📖</button>
         <button className="btn small" onClick={() => setPanel('pets')} aria-label="Animals">🐾</button>
-        <button className="btn small" onClick={() => setPanel('bag')} aria-label="Bag">🎒{hud.seed}</button>
+        <button className="btn small" onClick={() => setPanel('bag')} aria-label="Bag" title={`Planting ${hud.seed}`}>🎒</button>
         <button className="btn small" onClick={() => setPanel('menu')} aria-label="Menu">☰</button>
       </header>
-      <div className="stage" ref={wrap}><canvas ref={canvas} width={VW} height={VH} aria-label="Farm" /></div>
+      <div className="stage" ref={wrap}><canvas ref={canvas} aria-label="Farm" /></div>
       <TouchControls input={input} />
       {toast && <div className="toast" role="status">{toast}</div>}
       {panel === 'bag' && <Bag {...P} />}
@@ -163,6 +171,7 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
             const m = saves.find((x) => x.slot === slot)
             return <button key={slot} className="btn" onClick={() => void save(slot)}>Save to slot {slot.slice(-1)} <small>{m ? `Day ${m.day} · 🪙${m.gold}` : 'empty'}</small></button>
           })}
+          <button className="btn" aria-pressed={muted} onClick={() => { setMuted(!muted); setMutedState(!muted) }}>{muted ? '🔇 Sound off' : '🔊 Sound on'}</button>
           <button className="btn primary" onClick={close}>Resume</button>
           <button className="btn" onClick={() => void quit()}>Save &amp; quit to title</button>
         </Modal>

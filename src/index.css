@@ -16,7 +16,7 @@ input { flex: 1; min-width: 0; min-height: 44px; padding: 8px; font: inherit; bo
 .err { margin: 0; color: #933e2d; }
 :focus-visible { outline: 3px solid #2a6fdb; outline-offset: 2px; }
 .game { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr; background: #1d2a1c; }
-.hud { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 6px 10px; padding-top: max(6px, env(safe-area-inset-top)); color: #fff8e6; background: var(--woodD); font-size: 14px; }
+.hud { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 10px; padding-top: max(6px, env(safe-area-inset-top)); color: #fff8e6; background: var(--woodD); font-size: 14px; }
 .stage { display: grid; place-items: center; min-height: 0; padding-bottom: 0; }
 canvas { image-rendering: pixelated; background: #000; }
 .touch { display: none; position: absolute; inset: auto 0 0 0; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); justify-content: space-between; align-items: flex-end; pointer-events: none; }
@@ -53,3 +53,12 @@ h3 { margin: 6px 0 0; font-size: 14px; }
 .taming .ring { width: 220px; height: 220px; border: 4px solid #e5668a; }
 @media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } }
 .goals { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; } .goals .done { opacity: .6; text-decoration: line-through; }
+
+.hud span { white-space: nowrap; } .hud .when { flex: 1; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.hud .btn.small { width: 38px; padding: 0; flex: none; }
+@media (max-width: 480px) { .hud { font-size: 12px; } .hud .who { display: none; } }
+.stage { overflow: hidden; }
+.hud .when { min-width: 0; }
+@media (max-width: 480px) { .hud { gap: 4px; padding-inline: 6px; } .hud .btn.small { width: 34px; } .hud .gold { font-size: 12px; } }
+.hud .short { display: none; }
+@media (max-width: 480px) { .hud .long { display: none; } .hud .short { display: inline; } }
