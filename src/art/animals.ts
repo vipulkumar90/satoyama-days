@@ -7,7 +7,6 @@ export function drawAnimal(g: CanvasRenderingContext2D, x: number, y: number, id
   const ox = Math.round(x) - 8, oy = Math.round(y) - 12, bob = frame % 2
   const r = (c: string, dx: number, dy: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(ox + (left ? 16 - dx - w : dx), oy + dy, w, h) }
   const big = id === 'kuma'
-  r(C.shadow, 2, 10, 12, 2)
   r(sp.accent, 3, 9 + bob, 2, 2); r(sp.accent, 9, 9 + (1 - bob), 2, 2) // legs
   r(sp.body, 2, big ? 3 : 4, 10, big ? 7 : 6) // body
   r(sp.belly, 4, big ? 8 : 8, 6, 2)

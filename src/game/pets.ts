@@ -1,7 +1,7 @@
 import { SPECIES } from '../data/pets'
 import type { GameState, Pet } from './state'
 import { isSolid, TILE, H, W, inField, MAP } from './world'
-import { T } from '../art/tiles'
+import { T } from './tileTypes'
 
 const WILD_IDS = SPECIES.filter((s) => !s.adoptable).map((s) => s.id)
 const walkable = (x: number, y: number) => !isSolid(Math.floor(x / TILE), Math.floor((y - 2) / TILE))

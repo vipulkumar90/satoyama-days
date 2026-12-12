@@ -3,7 +3,7 @@ import { cropDef, FRUIT_TREES, itemInfo, localName } from '../data/items'
 import { petName, phaseOf, PHASE_INFO, species } from '../data/pets'
 import type { GameState, Pet } from './state'
 import { facingTile, FIELD, inField, isSolid, MAP, seasonIndex, STATIONS, TILE, treeAt, type Station } from './world'
-import { T } from '../art/tiles'
+import { T } from './tileTypes'
 import { mark } from './story'
 
 export type Act = { msg?: string; open?: Exclude<Station, 'bed'> | 'sleep' | 'taming'; wildId?: string }

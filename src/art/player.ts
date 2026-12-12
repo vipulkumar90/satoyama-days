@@ -68,7 +68,6 @@ export function drawPlayer(g: CanvasRenderingContext2D, x: number, y: number, fa
   const skin = SKIN[a.skin], hair = HAIR[a.hairColor], out = OUTFIT[a.outfitColor], eye = EYES[a.eyeColor]
   const ox = Math.round(x) - 6, oy = Math.round(y) - 20, bob = frame % 2 ? 1 : 0
   const r: R = (c, dx, dy, w, h) => { g.fillStyle = c; g.fillRect(ox + dx, oy + dy, w, h) }
-  r(C.shadow, 1, 18, 10, 2)
   if (facing !== 0) hairBack(r, a.hair, hair)
   r(C.ink, 2 + bob, 16, 3, 3); r(C.ink, 7 - bob, 16, 3, 3)
   outfit(r, a.outfit, out)

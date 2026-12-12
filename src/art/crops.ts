@@ -1,6 +1,5 @@
 import { C } from './palette'
 import type { CropDef } from '../data/items'
-import { TILE } from './tiles'
 
 /** Four growth stages from the crop's age; mature stage uses the crop colour (fruit dots or flower heads). */
 export function drawCrop(g: CanvasRenderingContext2D, x: number, y: number, def: CropDef, age: number) {
@@ -16,4 +15,3 @@ export const FRUIT_DOT = (g: CanvasRenderingContext2D, x: number, y: number, col
   g.fillStyle = color
   for (const [dx, dy] of [[3, 5], [9, 4], [6, 8], [11, 8]]) g.fillRect(x + dx, y + dy, 2, 2)
 }
-export { TILE }

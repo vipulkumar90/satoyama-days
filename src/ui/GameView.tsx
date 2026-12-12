@@ -4,9 +4,14 @@ import { createInput } from '../core/input'
 import { isMuted, setMuted, sfx } from '../core/sfx'
 import { startMusic, stopMusic } from '../core/music'
 import type { Profile, SaveMeta, SaveStore, Slot } from '../core/save'
-import { makeAtlas, T, TILE } from '../art/tiles'
+import { TILE } from '../game/tileTypes'
+import { buildGround } from '../art/ground'
+import { canopy, FRUIT_SPOTS, getScene } from '../art/objects'
+import { applyLight } from '../art/lighting'
+import { drawSpecks, makeSpecks } from '../art/particles'
+import { ellipse, outlined } from '../art/pixel'
 import { drawPlayer } from '../art/player'
-import { drawCrop, FRUIT_DOT } from '../art/crops'
+import { drawCrop } from '../art/crops'
 import { cropDef, FRUIT_TREES } from '../data/items'
 import type { GameState } from '../game/state'
 import { drawAnimal } from '../art/animals'
@@ -14,7 +19,7 @@ import { petFacing, spawnWild, updatePets } from '../game/pets'
 import { PetsPanel, Taming } from './Pets'
 import { FlowerStand, Kitchen } from './Craft'
 import { Guide, Intro, Shrine } from './Story'
-import { advanceClock, clockText, H, MAP, seasonIndex, seasonOf, step, W } from '../game/world'
+import { advanceClock, clockText, H, seasonIndex, seasonOf, step, W } from '../game/world'
 import { endDay, interact } from '../game/farm'
 import { TouchControls } from './TouchControls'
 import { Bag, Modal, ShipBox, Shop, SleepPrompt } from './Panels'
@@ -59,7 +64,8 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
   }
 
   useEffect(() => {
-    const cv = canvas.current!, g = cv.getContext('2d')!, atlas = makeAtlas()
+    const cv = canvas.current!, g = cv.getContext('2d')!, specks = makeSpecks(), grounds = new Map<string, HTMLCanvasElement>()
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
     g.imageSmoothingEnabled = false
     input.attach()
     const fit = () => {
@@ -102,31 +108,53 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
       const VW = view.w, VH = view.h
       const follow = (p: number, world: number, v: number) => (world <= v ? Math.round(-(v - world) / 2) : Math.max(0, Math.min(world - v, Math.round(p - v / 2))))
       const camX = follow(s.player.x, W * TILE, VW), camY = follow(s.player.y - 8, H * TILE, VH)
+      const season = seasonIndex(s.day), wf = reduce ? 0 : Math.floor(now / 700) % 2
+      const gk = `${season}:${wf}`
+      let ground = grounds.get(gk)
+      if (!ground) { ground = buildGround(season, wf); grounds.set(gk, ground) }
+      const scene = getScene(season)
       g.fillStyle = '#2f5a2c'
       g.fillRect(0, 0, VW, VH)
-      const x0 = Math.floor(camX / TILE), x1 = Math.floor((camX + VW) / TILE), y0 = Math.floor(camY / TILE), y1 = Math.floor((camY + VH) / TILE)
-      for (let ty = y0; ty <= y1; ty++)
-        for (let tx = x0; tx <= x1; tx++) {
-          if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue
-          g.drawImage(atlas, MAP[ty][tx] * TILE, 0, TILE, TILE, tx * TILE - camX, ty * TILE - camY, TILE, TILE)
-        }
+      g.drawImage(ground, camX, camY, VW, VH, 0, 0, VW, VH)
+      const mins = (s.minutes)
+      const vis = (x: number, y: number, w: number, h: number) => x + w > 0 && y + h > 0 && x < VW && y < VH
       for (const [k, soil] of Object.entries(s.soil)) {
         const [tx, ty] = k.split(',').map(Number)
         const dx = tx * TILE - camX, dy = ty * TILE - camY
-        if (dx < -TILE || dy < -TILE || dx > VW || dy > VH) continue
-        g.drawImage(atlas, T.SOIL * TILE, 0, TILE, TILE, dx, dy, TILE, TILE)
-        if (soil.watered) g.drawImage(atlas, T.WET * TILE, 0, TILE, TILE, dx, dy, TILE, TILE)
-        const def = soil.crop && cropDef(soil.crop.id)
-        if (soil.crop && def) drawCrop(g, dx, dy, def, soil.crop.age)
+        if (!vis(dx, dy, TILE, TILE)) continue
+        g.drawImage(soil.watered ? scene.wet : scene.soil, dx, dy)
       }
-      for (const t of FRUIT_TREES)
-        if (seasonIndex(s.day) === t.season && s.day >= (s.trees[t.id] ?? 0)) FRUIT_DOT(g, t.x * TILE - camX, t.y * TILE - camY, t.color)
-      const ents = [
-        ...s.wild.map((w) => ({ y: w.y, draw: () => drawAnimal(g, w.x - camX, w.y - camY, w.species, 2, Math.floor(now / 500)) })),
-        ...s.pets.map((p) => ({ y: p.y, draw: () => drawAnimal(g, p.x - camX, p.y - camY, p.species, petFacing(p, s), Math.floor(walk)) })),
-        { y: s.player.y, draw: () => drawPlayer(g, s.player.x - camX, s.player.y - camY, s.player.facing, Math.floor(walk), s.appearance) },
-      ].sort((a, b) => a.y - b.y)
+      type Ent = { y: number; draw: () => void }
+      const ents: Ent[] = []
+      for (const o of scene.objects) {
+        const ox = o.x - camX, oy = o.y - camY
+        if (!vis(ox, oy, o.sprite.width, o.sprite.height)) continue
+        ents.push({ y: o.sortY - 0.5, draw: () => {
+          g.drawImage(o.sprite, ox, oy)
+          const ft = FRUIT_TREES.find((f) => f.x === o.tx && f.y === o.ty)
+          if (ft && season === ft.season && s.day >= (s.trees[ft.id] ?? 0)) {
+            const [cx, cy] = canopy(o.tx, o.ty)
+            FRUIT_SPOTS.forEach(([fx, fy]) => { g.fillStyle = '#33241c'; g.fillRect(cx + fx - camX - 1, cy + fy - camY - 1, 5, 5); g.fillStyle = ft.color; g.fillRect(cx + fx - camX, cy + fy - camY, 3, 3); g.fillStyle = '#ffffffaa'; g.fillRect(cx + fx - camX, cy + fy - camY, 1, 1) })
+          }
+        } })
+      }
+      for (const [k, soil] of Object.entries(s.soil)) {
+        const def = soil.crop && cropDef(soil.crop.id)
+        if (!soil.crop || !def) continue
+        const [tx, ty] = k.split(',').map(Number)
+        const dx = tx * TILE - camX, dy = ty * TILE - camY
+        if (!vis(dx, dy, TILE, TILE)) continue
+        const age = soil.crop.age
+        ents.push({ y: (ty + 1) * TILE - 1, draw: () => drawCrop(g, dx, dy, def, age) })
+      }
+      const shadow = (x: number, y: number, rx: number) => { g.globalAlpha = 0.28; ellipse(g, '#201208', Math.round(x), Math.round(y), rx, 2); g.globalAlpha = 1 }
+      for (const w of s.wild) ents.push({ y: w.y, draw: () => { shadow(w.x - camX, w.y - camY, 6); outlined(g, w.x - camX, w.y - camY, (c, ax, ay) => drawAnimal(c, ax, ay, w.species, 2, Math.floor(now / 500))) } })
+      for (const p of s.pets) ents.push({ y: p.y, draw: () => { shadow(p.x - camX, p.y - camY, 6); outlined(g, p.x - camX, p.y - camY, (c, ax, ay) => drawAnimal(c, ax, ay, p.species, petFacing(p, s), Math.floor(walk))) } })
+      ents.push({ y: s.player.y, draw: () => { shadow(s.player.x - camX, s.player.y - camY, 6); outlined(g, s.player.x - camX, s.player.y - camY, (c, ax, ay) => drawPlayer(c, ax, ay, s.player.facing, Math.floor(walk), s.appearance)) } })
+      ents.sort((a, b) => a.y - b.y)
       for (const e of ents) e.draw()
+      drawSpecks(g, specks, VW, VH, dt, now, season, mins, reduce)
+      applyLight(g, VW, VH, mins)
       hudT += dt
       if (hudT > 0.25) { hudT = 0; refreshHud() }
     }
