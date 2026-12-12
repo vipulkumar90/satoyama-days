@@ -10,6 +10,7 @@ import type { GameState } from '../game/state'
 import { drawAnimal } from '../art/animals'
 import { petFacing, spawnWild, updatePets } from '../game/pets'
 import { PetsPanel, Taming } from './Pets'
+import { FlowerStand, Kitchen } from './Craft'
 import { advanceClock, clockText, H, MAP, seasonIndex, seasonOf, step, W } from '../game/world'
 import { endDay, interact } from '../game/farm'
 import { TouchControls } from './TouchControls'
@@ -148,7 +149,9 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
       {panel === 'shop' && <Shop {...P} />}
       {panel === 'box' && <ShipBox {...P} />}
       {panel === 'sleep' && <SleepPrompt onClose={close} onYes={() => { close(); night('Good night. 😴') }} />}
-      {(panel === 'kitchen' || panel === 'flowers' || panel === 'shrine') && <Modal title="Coming soon" onClose={close}><p>This part of the village opens in a later update.</p></Modal>}
+      {panel === 'kitchen' && <Kitchen {...P} />}
+      {panel === 'flowers' && <FlowerStand {...P} />}
+      {panel === 'shrine' && <Modal title="Coming soon" onClose={close}><p>This part of the village opens in a later update.</p></Modal>}
       {panel === 'menu' && (
         <Modal title="Paused" onClose={close}>
           {(['manual1', 'manual2', 'manual3'] as Slot[]).map((slot) => {
