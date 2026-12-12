@@ -7,18 +7,22 @@ import { drawCrop, FRUIT_DOT } from '../art/crops'
 import { C } from '../art/palette'
 import { cropDef, FRUIT_TREES } from '../data/items'
 import type { GameState } from '../game/state'
+import { drawAnimal } from '../art/animals'
+import { petFacing, spawnWild, updatePets } from '../game/pets'
+import { PetsPanel, Taming } from './Pets'
 import { advanceClock, clockText, H, MAP, seasonIndex, seasonOf, step, W } from '../game/world'
 import { endDay, interact } from '../game/farm'
 import { TouchControls } from './TouchControls'
 import { Bag, Modal, ShipBox, Shop, SleepPrompt } from './Panels'
 
 const VW = 240, VH = 160 // logical pixels
-type PanelId = null | 'menu' | 'bag' | 'shop' | 'box' | 'sleep' | 'kitchen' | 'flowers' | 'shrine' | 'taming'
+type PanelId = null | 'menu' | 'bag' | 'shop' | 'box' | 'sleep' | 'kitchen' | 'flowers' | 'shrine' | 'taming' | 'pets'
 
 export function GameView({ profile, initial, store, onExit }: { profile: Profile; initial: GameState; store: SaveStore; onExit: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
-  const [s] = useState(() => structuredClone(initial))
+  const [s] = useState(() => { const g = structuredClone(initial); if (!g.wild.length) spawnWild(g); return g })
+  const [wildId, setWildId] = useState('')
   const [input] = useState(createInput)
   const panelRef = useRef<PanelId>(null)
   const [panel, setPanelState] = useState<PanelId>(null)
@@ -38,6 +42,7 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
   }
   const night = (why: string) => {
     const r = endDay(s)
+    spawnWild(s)
     const bits = [why, `Day ${s.day}, ${seasonOf(s.day)}.`, r.earned ? `🪙 ${r.earned} from the box.` : '', ...r.gifts, r.helped ? `Helpers watered ${r.helped} plots.` : '']
     say(bits.filter(Boolean).join(' '))
     void save('auto', true)
@@ -67,10 +72,12 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
       if (input.takeBag()) setPanel(panelRef.current === 'bag' ? null : panelRef.current ? panelRef.current : 'bag')
       if (!panelRef.current) {
         const d = input.dir()
+        updatePets(s, dt)
         if (step(s, d.x, d.y, dt)) walk += dt * 8
         if (input.takeAct()) {
           const a = interact(s)
           if (a.msg) say(a.msg)
+          if (a.wildId) setWildId(a.wildId)
           if (a.open) setPanel(a.open)
           refreshHud()
         }
@@ -100,7 +107,12 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
       }
       for (const t of FRUIT_TREES)
         if (seasonIndex(s.day) === t.season && s.day >= (s.trees[t.id] ?? 0)) FRUIT_DOT(g, t.x * TILE - camX, t.y * TILE - camY, t.color)
-      drawPlayer(g, s.player.x - camX, s.player.y - camY, s.player.facing, Math.floor(walk), s.appearance)
+      const ents = [
+        ...s.wild.map((w) => ({ y: w.y, draw: () => drawAnimal(g, w.x - camX, w.y - camY, w.species, 2, Math.floor(now / 500)) })),
+        ...s.pets.map((p) => ({ y: p.y, draw: () => drawAnimal(g, p.x - camX, p.y - camY, p.species, petFacing(p, s), Math.floor(walk)) })),
+        { y: s.player.y, draw: () => drawPlayer(g, s.player.x - camX, s.player.y - camY, s.player.facing, Math.floor(walk), s.appearance) },
+      ].sort((a, b) => a.y - b.y)
+      for (const e of ents) e.draw()
       hudT += dt
       if (hudT > 0.25) { hudT = 0; refreshHud() }
     }
@@ -123,6 +135,7 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
         <span>{profile.name}</span>
         <span>{hud.season} · Day {hud.day} · {hud.time}</span>
         <span>🪙 {hud.gold}</span>
+        <button className="btn small" onClick={() => setPanel('pets')} aria-label="Animals">🐾</button>
         <button className="btn small" onClick={() => setPanel('bag')} aria-label="Bag">🎒{hud.seed}</button>
         <button className="btn small" onClick={() => setPanel('menu')} aria-label="Menu">☰</button>
       </header>
@@ -130,6 +143,8 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
       <TouchControls input={input} />
       {toast && <div className="toast" role="status">{toast}</div>}
       {panel === 'bag' && <Bag {...P} />}
+      {panel === 'pets' && <PetsPanel {...P} />}
+      {panel === 'taming' && <Taming {...P} wildId={wildId} />}
       {panel === 'shop' && <Shop {...P} />}
       {panel === 'box' && <ShipBox {...P} />}
       {panel === 'sleep' && <SleepPrompt onClose={close} onYes={() => { close(); night('Good night. 😴') }} />}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { drawPlayer } from '../art/player'
 import { EYES, HAIR, OUTFIT, SKIN } from '../art/palette'
 import { cycle, EYE_NAMES, FACE_NAMES, HAIR_NAMES, OUTFIT_NAMES, randomAppearance } from '../data/appearance'
+import { SPECIES } from '../data/pets'
 import { defaultAppearance, type Appearance, type Facing } from '../game/state'
 
 const STYLES: [keyof Appearance, string, string[]][] = [
@@ -11,8 +12,9 @@ const COLORS: [keyof Appearance, string, string[]][] = [
   ['skin', 'Skin tone', SKIN], ['eyeColor', 'Eye colour', EYES], ['hairColor', 'Hair colour', HAIR], ['outfitColor', 'Outfit colour', OUTFIT],
 ]
 
-export function Creator({ name, initial = defaultAppearance, onDone, onBack }: { name: string; initial?: Appearance; onDone: (a: Appearance) => void; onBack: () => void }) {
+export function Creator({ name, initial = defaultAppearance, onDone, onBack }: { name: string; initial?: Appearance; onDone: (a: Appearance, starter: string) => void; onBack: () => void }) {
   const [a, setA] = useState(initial)
+  const [starter, setStarter] = useState('shiba')
   const [facing, setFacing] = useState<Facing>(0)
   const cv = useRef<HTMLCanvasElement>(null)
 
@@ -52,9 +54,15 @@ export function Creator({ name, initial = defaultAppearance, onDone, onBack }: {
               </div>
             </div>
           ))}
+          <div className="opt colors" role="group" aria-label="Starting friend">
+            <span>Starting friend</span>
+            <div className="swatches">
+              {SPECIES.filter((x) => x.adoptable).map((x) => <button key={x.id} className="btn small" aria-pressed={starter === x.id} onClick={() => setStarter(x.id)}>{x.icon} {x.name}</button>)}
+            </div>
+          </div>
           <div className="row">
             <button className="btn" onClick={onBack}>Back</button>
-            <button className="btn primary" onClick={() => onDone(a)}>Start</button>
+            <button className="btn primary" onClick={() => onDone(a, starter)}>Start</button>
           </div>
         </div>
       </div>

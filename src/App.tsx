@@ -11,6 +11,6 @@ export default function App() {
   const [run, setRun] = useState<{ profile: Profile; state: GameState } | null>(null)
   if (run) return <GameView profile={run.profile} initial={run.state} store={store} onExit={() => setRun(null)} />
   if (creating)
-    return <Creator name={creating.name} onBack={() => setCreating(null)} onDone={(a) => { setRun({ profile: creating, state: newGame(creating.name, a) }); setCreating(null) }} />
+    return <Creator name={creating.name} onBack={() => setCreating(null)} onDone={(a, starter) => { setRun({ profile: creating, state: newGame(creating.name, a, starter) }); setCreating(null) }} />
   return <Title store={store} onPlay={(profile, state) => setRun({ profile, state })} onNew={setCreating} />
 }
