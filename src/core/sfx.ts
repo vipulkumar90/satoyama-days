@@ -1,7 +1,8 @@
 // Tiny WebAudio blips (no assets). Muted state is stored per browser under an sd- prefixed key.
 const KEY = 'sd-muted'
 let ctx: AudioContext | null = null
-let muted = typeof localStorage !== 'undefined' && localStorage.getItem(KEY) === '1'
+const read = () => { try { return localStorage.getItem(KEY) === '1' } catch { return false } } // sandboxed frames throw on access
+let muted = read()
 export const isMuted = () => muted
 export function setMuted(m: boolean) { muted = m; try { localStorage.setItem(KEY, m ? '1' : '0') } catch { /* private mode */ } }
 

@@ -7,10 +7,23 @@ export type KV = {
   remove(key: string): Promise<void>
 }
 
+// Sandboxed frames (portals, Studio) throw on *any* localStorage access: fall back to memory so the game still runs.
+const memory = new Map<string, string>()
+const ls = (): Storage | null => { try { return globalThis.localStorage ?? null } catch { return null } }
 export const localKV: KV = {
-  get: async (k) => localStorage.getItem(k),
-  set: async (k, v) => localStorage.setItem(k, v),
-  remove: async (k) => localStorage.removeItem(k),
+  get: async (k) => { try { const l = ls(); return l ? l.getItem(k) : (memory.get(k) ?? null) } catch { return memory.get(k) ?? null } },
+  set: async (k, v) => { try { const l = ls(); if (l) { l.setItem(k, v); return } } catch { /* quota or blocked: keep in memory */ } memory.set(k, v) },
+  remove: async (k) => { memory.delete(k); try { ls()?.removeItem(k) } catch { /* blocked */ } },
+}
+
+type SdkStorage = { getJson(k: string, fallback: unknown): unknown; setJson(k: string, v: unknown): unknown; remove(k: string): unknown }
+const sdkStorage = () => (globalThis as { OpenDesignGameSDK?: { storage?: SdkStorage } }).OpenDesignGameSDK?.storage
+
+/** Hosted in OpenGame Studio/portals: use the SDK's cloud-capable storage; anywhere else fall back to localStorage. */
+export const defaultKV: KV = {
+  get: async (k) => { const st = sdkStorage(); if (st?.getJson) { const v = await st.getJson(k, null); return typeof v === 'string' ? v : null } return localKV.get(k) },
+  set: async (k, v) => { const st = sdkStorage(); if (st?.setJson) { await st.setJson(k, v); return } return localKV.set(k, v) },
+  remove: async (k) => { const st = sdkStorage(); if (st?.remove) { await st.remove(k); return } return localKV.remove(k) },
 }
 
 export type Profile = { id: string; name: string; createdAt: number }
@@ -24,7 +37,7 @@ type SaveFile = { version: number; savedAt: number; state: GameState }
 const PROFILES = 'sd-profiles'
 const saveKey = (profileId: string, slot: Slot) => `sd-save:${profileId}:${slot}`
 
-export function createSaveStore(kv: KV = localKV, now: () => number = Date.now) {
+export function createSaveStore(kv: KV = defaultKV, now: () => number = Date.now) {
   async function readProfiles(): Promise<ProfileList> {
     try {
       const raw = await kv.get(PROFILES)

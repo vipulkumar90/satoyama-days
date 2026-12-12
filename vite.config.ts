@@ -3,5 +3,6 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  base: './', // relative asset paths: works at a domain root, a subpath, and inside OpenGame Studio
   plugins: [react()],
 })

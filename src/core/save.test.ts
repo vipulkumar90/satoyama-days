@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createSaveStore, type KV } from './save'
+import { createSaveStore, defaultKV, localKV, type KV } from './save'
 import { newGame } from '../game/state'
 
 const memKV = (): KV & { data: Map<string, string> } => {
@@ -56,5 +56,36 @@ describe('save store', () => {
 
   it('rejects empty profile names', async () => {
     await expect(createSaveStore(memKV()).createProfile('  ')).rejects.toThrow()
+  })
+})
+
+describe('default storage', () => {
+  it('uses OpenDesignGameSDK.storage when the host provides it', async () => {
+    const mem = new Map<string, unknown>()
+    ;(globalThis as Record<string, unknown>).OpenDesignGameSDK = {
+      storage: { getJson: (k: string, f: unknown) => mem.get(k) ?? f, setJson: (k: string, v: unknown) => void mem.set(k, v), remove: (k: string) => void mem.delete(k) },
+    }
+    try {
+      await defaultKV.set('sd-x', 'hello')
+      expect(mem.get('sd-x')).toBe('hello')
+      expect(await defaultKV.get('sd-x')).toBe('hello')
+      await defaultKV.remove('sd-x')
+      expect(await defaultKV.get('sd-x')).toBeNull()
+    } finally { delete (globalThis as Record<string, unknown>).OpenDesignGameSDK }
+  })
+})
+
+describe('blocked localStorage', () => {
+  it('keeps working in memory when localStorage throws (sandboxed iframe)', async () => {
+    const real = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new DOMException('blocked', 'SecurityError') } })
+    try {
+      const s = createSaveStore(localKV)
+      const p = await s.createProfile('Aya')
+      await s.save(p.id, 'auto', newGame('Aya'))
+      expect((await s.load(p.id, 'auto'))?.name).toBe('Aya')
+    } finally {
+      if (real) Object.defineProperty(globalThis, 'localStorage', real); else delete (globalThis as Record<string, unknown>).localStorage
+    }
   })
 })
