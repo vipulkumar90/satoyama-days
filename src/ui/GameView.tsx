@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createInput } from '../core/input'
 import { isMuted, setMuted, sfx } from '../core/sfx'
+import { startMusic, stopMusic } from '../core/music'
 import type { Profile, SaveMeta, SaveStore, Slot } from '../core/save'
 import { makeAtlas, T, TILE } from '../art/tiles'
 import { drawPlayer } from '../art/player'
@@ -35,6 +36,7 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
   const [toast, setToast] = useState('')
   const [saves, setSaves] = useState<SaveMeta[]>([])
   const [, setTick] = useState(0)
+  useEffect(() => { startMusic(hud.season); return stopMusic }, [hud.season])
   useEffect(() => { if (!s.flags.intro) { s.flags.intro = 1; setPanel('intro') } }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const setPanel = (p: PanelId) => { panelRef.current = p; setPanelState(p); if (p === 'menu') void store.listSaves(profile.id).then(setSaves) }
