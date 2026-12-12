@@ -3,6 +3,7 @@ import { phaseOf, PHASE_INFO, species } from '../data/pets'
 import type { GameState, Pet } from './state'
 import { facingTile, FIELD, inField, isSolid, MAP, seasonIndex, STATIONS, TILE, treeAt, type Station } from './world'
 import { T } from '../art/tiles'
+import { mark } from './story'
 
 export type Act = { msg?: string; open?: Exclude<Station, 'bed'> | 'sleep' | 'taming'; wildId?: string }
 const key = (x: number, y: number) => `${x},${y}`
@@ -20,7 +21,7 @@ function creatureNear<T extends { x: number; y: number }>(list: T[], s: GameStat
 export function petPet(s: GameState, p: Pet): string {
   const sp = species(p.species)
   if (p.petted) return `${p.name} is happy already. 💕`
-  p.petted = true
+  p.petted = true; mark(s, 'did_pet')
   return gainAffection(s, p, 4, `You pet ${p.name}. ${sp.icon}`)
 }
 export function feedPet(s: GameState, p: Pet): string {
@@ -66,7 +67,7 @@ export function interact(s: GameState): Act {
   const soil = s.soil[k]
   if (!soil) {
     if (!inField(tx, ty) || isSolid(tx, ty) || MAP[ty]?.[tx] === T.PATH) return { msg: 'Nothing to do here.' }
-    s.soil[k] = { watered: false }
+    s.soil[k] = { watered: false }; mark(s, 'did_till')
     return { msg: 'Tilled the soil.' }
   }
   if (!soil.crop) {
@@ -74,17 +75,17 @@ export function interact(s: GameState): Act {
     if (!def || !have(s, `seed:${def.id}`)) return { msg: 'Pick seeds in your bag (🎒) first.' }
     if (!def.seasons.includes(seasonIndex(s.day))) return { msg: `${def.name} does not grow in this season.` }
     give(s, `seed:${def.id}`, -1)
-    soil.crop = { id: def.id, age: 0 }
+    soil.crop = { id: def.id, age: 0 }; mark(s, 'did_plant')
     return { msg: `Planted ${def.name}. Water it each day!` }
   }
   const def = cropDef(soil.crop.id)!
   if (soil.crop.age >= def.days) {
     give(s, def.id)
-    soil.crop = undefined
+    soil.crop = undefined; mark(s, 'did_harvest')
     return { msg: `Harvested ${def.name}! ${def.icon}` }
   }
   if (soil.watered) return { msg: 'Already watered. It grows overnight.' }
-  soil.watered = true
+  soil.watered = true; mark(s, 'did_water')
   return { msg: 'Watered. 💧' }
 }
 

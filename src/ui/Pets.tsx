@@ -5,6 +5,7 @@ import { makePet, PHASE_INFO, PHASES, species } from '../data/pets'
 import { feedPet, give, have } from '../game/farm'
 import { isHit, LIMIT, NEED, ringAt } from '../game/taming'
 import type { GameState } from '../game/state'
+import { mark } from '../game/story'
 import { cropDef } from '../data/items'
 
 type P = { s: GameState; onClose: () => void; say: (m: string) => void; bump: () => void }
@@ -64,6 +65,7 @@ export function Taming({ s, wildId, onClose, say, bump }: P & { wildId: string }
       setHits(n); setFlash('Nice! 💕')
       if (n >= NEED) {
         done.current = true
+        mark(s, 'did_tame')
         s.pets.push(makePet(wild.species, wild.x, wild.y, 5))
         s.wild = s.wild.filter((w) => w.id !== wild.id)
         say(`${sp.name} trusts you now! Meet ${sp.pet}. 🎉`); bump(); onClose()

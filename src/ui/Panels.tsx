@@ -3,6 +3,7 @@ import { CROPS, itemInfo, FRUIT_TREES } from '../data/items'
 import { seasonIndex, SEASONS } from '../game/world'
 import { give, have } from '../game/farm'
 import type { GameState } from '../game/state'
+import { mark } from '../game/story'
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
@@ -66,7 +67,7 @@ export function ShipBox({ s, onClose, say, bump }: P) {
   const sellable = Object.entries(s.inventory).filter(([id, n]) => n > 0 && !id.startsWith('seed:'))
   const shipped = Object.entries(s.shipping)
   const total = shipped.reduce((n, [id, c]) => n + itemInfo(id).price * c, 0)
-  const move = (id: string, n: number) => { give(s, id, -n); s.shipping[id] = (s.shipping[id] ?? 0) + n; force((x) => x + 1); bump() }
+  const move = (id: string, n: number) => { mark(s, 'did_ship'); give(s, id, -n); s.shipping[id] = (s.shipping[id] ?? 0) + n; force((x) => x + 1); bump() }
   const takeBack = (id: string) => { s.shipping[id] -= 1; if (s.shipping[id] <= 0) delete s.shipping[id]; give(s, id); force((x) => x + 1); bump() }
   return (
     <Modal title="Shipping box" onClose={onClose}>

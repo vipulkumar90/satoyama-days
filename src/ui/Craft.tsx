@@ -4,6 +4,7 @@ import { bouquetPrice, cropDef, CROPS, DISHES, itemInfo } from '../data/items'
 import { bouquet, cook, isFlower, isFruit, isVeg, jam, JAM_FRUIT, pickle } from '../game/craft'
 import { have } from '../game/farm'
 import type { GameState } from '../game/state'
+import { mark } from '../game/story'
 
 type P = { s: GameState; onClose: () => void; say: (m: string) => void; bump: () => void }
 const owned = (s: GameState, pred: (id: string) => boolean) => Object.keys(s.inventory).filter((id) => pred(id) && have(s, id) > 0)
@@ -11,7 +12,7 @@ const owned = (s: GameState, pred: (id: string) => boolean) => Object.keys(s.inv
 export function Kitchen({ s, onClose, say, bump }: P) {
   const [tab, setTab] = useState<'pickle' | 'jam' | 'dish'>('pickle')
   const [, force] = useState(0)
-  const run = (msg: string | null) => { if (msg) say(msg); force((x) => x + 1); bump() }
+  const run = (msg: string | null) => { if (msg) { say(msg); mark(s, 'did_craft') } force((x) => x + 1); bump() }
   return (
     <Modal title="Kitchen" onClose={onClose}>
       <div className="row" role="tablist">
@@ -35,7 +36,7 @@ export function FlowerStand({ s, onClose, say, bump }: P) {
   const left = (id: string) => have(s, id) - stems.filter((x) => x === id).length
   const tie = () => {
     const id = bouquet(s, stems)
-    if (id) { say(`Tied a ${itemInfo(id).name} worth 🪙${itemInfo(id).price}! 💐`); setStems([]); bump() }
+    if (id) { mark(s, 'did_craft'); say(`Tied a ${itemInfo(id).name} worth 🪙${itemInfo(id).price}! 💐`); setStems([]); bump() }
   }
   return (
     <Modal title="Flower stand" onClose={onClose}>

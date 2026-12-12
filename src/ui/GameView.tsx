@@ -11,13 +11,14 @@ import { drawAnimal } from '../art/animals'
 import { petFacing, spawnWild, updatePets } from '../game/pets'
 import { PetsPanel, Taming } from './Pets'
 import { FlowerStand, Kitchen } from './Craft'
+import { Guide, Intro, Shrine } from './Story'
 import { advanceClock, clockText, H, MAP, seasonIndex, seasonOf, step, W } from '../game/world'
 import { endDay, interact } from '../game/farm'
 import { TouchControls } from './TouchControls'
 import { Bag, Modal, ShipBox, Shop, SleepPrompt } from './Panels'
 
 const VW = 240, VH = 160 // logical pixels
-type PanelId = null | 'menu' | 'bag' | 'shop' | 'box' | 'sleep' | 'kitchen' | 'flowers' | 'shrine' | 'taming' | 'pets'
+type PanelId = null | 'menu' | 'bag' | 'shop' | 'box' | 'sleep' | 'kitchen' | 'flowers' | 'shrine' | 'taming' | 'pets' | 'intro' | 'guide'
 
 export function GameView({ profile, initial, store, onExit }: { profile: Profile; initial: GameState; store: SaveStore; onExit: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -31,6 +32,7 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
   const [toast, setToast] = useState('')
   const [saves, setSaves] = useState<SaveMeta[]>([])
   const [, setTick] = useState(0)
+  useEffect(() => { if (!s.flags.intro) { s.flags.intro = 1; setPanel('intro') } }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const setPanel = (p: PanelId) => { panelRef.current = p; setPanelState(p); if (p === 'menu') void store.listSaves(profile.id).then(setSaves) }
   const say = (m: string) => { setToast(m); window.setTimeout(() => setToast((t) => (t === m ? '' : t)), 2400) }
@@ -136,6 +138,7 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
         <span>{profile.name}</span>
         <span>{hud.season} · Day {hud.day} · {hud.time}</span>
         <span>🪙 {hud.gold}</span>
+        <button className="btn small" onClick={() => setPanel('guide')} aria-label="Guide">📖</button>
         <button className="btn small" onClick={() => setPanel('pets')} aria-label="Animals">🐾</button>
         <button className="btn small" onClick={() => setPanel('bag')} aria-label="Bag">🎒{hud.seed}</button>
         <button className="btn small" onClick={() => setPanel('menu')} aria-label="Menu">☰</button>
@@ -151,7 +154,9 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
       {panel === 'sleep' && <SleepPrompt onClose={close} onYes={() => { close(); night('Good night. 😴') }} />}
       {panel === 'kitchen' && <Kitchen {...P} />}
       {panel === 'flowers' && <FlowerStand {...P} />}
-      {panel === 'shrine' && <Modal title="Coming soon" onClose={close}><p>This part of the village opens in a later update.</p></Modal>}
+      {panel === 'intro' && <Intro onClose={close} />}
+      {panel === 'guide' && <Guide s={s} onClose={close} />}
+      {panel === 'shrine' && <Shrine {...P} />}
       {panel === 'menu' && (
         <Modal title="Paused" onClose={close}>
           {(['manual1', 'manual2', 'manual3'] as Slot[]).map((slot) => {
