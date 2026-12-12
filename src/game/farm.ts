@@ -1,5 +1,5 @@
 import { t } from '../i18n'
-import { cropDef, FRUIT_TREES, itemInfo, localName } from '../data/items'
+import { cropDef, CROPS, FRUIT_TREES, itemInfo, localName, type CropDef } from '../data/items'
 import { petName, phaseOf, PHASE_INFO, species } from '../data/pets'
 import type { GameState, Pet } from './state'
 import { facingTile, FIELD, inField, isSolid, MAP, seasonIndex, STATIONS, TILE, treeAt, type Station } from './world'
@@ -11,6 +11,10 @@ const key = (x: number, y: number) => `${x},${y}`
 export const have = (s: GameState, id: string) => s.inventory[id] ?? 0
 export const give = (s: GameState, id: string, n = 1) => { s.inventory[id] = have(s, id) + n; if (s.inventory[id] <= 0) delete s.inventory[id] }
 export const seasonIndexOf = seasonIndex
+/** Seeds in the bag, in crop order; the first nine get hotbar slots (keys 1-9). */
+export const seedSlots = (s: GameState): { c: CropDef; n: number }[] =>
+  CROPS.map((c) => ({ c, n: have(s, `seed:${c.id}`) })).filter((x) => x.n > 0).slice(0, 9)
+
 
 /** Nearest pet or wild animal within reach of the tile in front of the player. */
 function creatureNear<T extends { x: number; y: number }>(list: T[], s: GameState): T | undefined {

@@ -1,13 +1,9 @@
 import { t } from '../i18n'
 import { spriteUrl } from '../art/assets'
 import { cropSpriteKey } from '../art/crops'
-import { CROPS, localName, type CropDef } from '../data/items'
-import { have } from '../game/farm'
+import { localName } from '../data/items'
+import { seedSlots } from '../game/farm'
 import type { GameState } from '../game/state'
-
-/** Seeds in the bag, in crop order; the first nine get hotbar slots (keys 1-9). */
-export const seedSlots = (s: GameState): { c: CropDef; n: number }[] =>
-  CROPS.map((c) => ({ c, n: have(s, `seed:${c.id}`) })).filter((x) => x.n > 0).slice(0, 9)
 
 export function Hotbar({ s, bump }: { s: GameState; bump: () => void }) {
   const slots = seedSlots(s)
