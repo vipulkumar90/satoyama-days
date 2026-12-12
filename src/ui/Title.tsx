@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { Profile, SaveMeta, SaveStore, Slot } from '../core/save'
-import { newGame, type GameState } from '../game/state'
+import type { GameState } from '../game/state'
 
 const LABEL: Record<Slot, string> = { auto: 'Autosave', manual1: 'Slot 1', manual2: 'Slot 2', manual3: 'Slot 3' }
 
-export function Title({ store, onPlay }: { store: SaveStore; onPlay: (p: Profile, s: GameState) => void }) {
+export function Title({ store, onPlay, onNew }: { store: SaveStore; onPlay: (p: Profile, s: GameState) => void; onNew: (p: Profile) => void }) {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [active, setActive] = useState<Profile | null>(null)
   const [saves, setSaves] = useState<SaveMeta[]>([])
@@ -39,7 +39,7 @@ export function Title({ store, onPlay }: { store: SaveStore; onPlay: (p: Profile
         <section className="panel">
           <h2>{active.name}</h2>
           {saves.map((m) => <button key={m.slot} className="btn" onClick={() => void load(m.slot)}>{LABEL[m.slot]} <small>Day {m.day} · 🪙{m.gold}</small></button>)}
-          <button className="btn primary" onClick={() => onPlay(active, newGame(active.name))}>New game</button>
+          <button className="btn primary" onClick={() => onNew(active)}>New game</button>
           <div className="row">
             <button className="btn" onClick={() => setActive(null)}>Back</button>
             <button className="btn danger" onClick={() => void remove(active)}>Delete player</button>

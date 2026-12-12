@@ -27,3 +27,13 @@ canvas { image-rendering: pixelated; background: #000; }
 .act { position: static; width: 72px; height: 72px; pointer-events: auto; background: rgba(94,163,106,.92); color: #fff; font-size: 24px; }
 .overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.5); }
 .toast { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); padding: 6px 12px; background: var(--paper); border: 3px solid var(--woodD); pointer-events: none; }
+.creator-body { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; align-items: flex-start; }
+.preview { justify-items: center; }
+.preview canvas { width: 160px; height: 200px; image-rendering: pixelated; background: #e9f3d7; border: 3px solid var(--woodD); }
+.options { width: min(92vw, 380px); }
+.opt { display: flex; align-items: center; gap: 8px; }
+.opt > span { width: 96px; font-size: 13px; } .opt b { flex: 1; text-align: center; font-size: 14px; }
+.opt.colors { align-items: flex-start; } .swatches { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.swatch { width: 32px; height: 32px; border: 3px solid var(--woodD); border-radius: 2px; cursor: pointer; padding: 0; }
+.swatch[aria-pressed='true'] { outline: 3px solid var(--ink); outline-offset: 1px; }
+@media (max-width: 480px) { .swatch { width: 36px; height: 36px; } }

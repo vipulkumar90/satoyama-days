@@ -1,13 +1,16 @@
 import { useMemo, useState } from 'react'
 import { createSaveStore, type Profile } from './core/save'
-import type { GameState } from './game/state'
+import { newGame, type GameState } from './game/state'
+import { Creator } from './ui/Creator'
 import { GameView } from './ui/GameView'
 import { Title } from './ui/Title'
 
 export default function App() {
   const store = useMemo(() => createSaveStore(), [])
+  const [creating, setCreating] = useState<Profile | null>(null)
   const [run, setRun] = useState<{ profile: Profile; state: GameState } | null>(null)
-  return run
-    ? <GameView profile={run.profile} initial={run.state} store={store} onExit={() => setRun(null)} />
-    : <Title store={store} onPlay={(profile, state) => setRun({ profile, state })} />
+  if (run) return <GameView profile={run.profile} initial={run.state} store={store} onExit={() => setRun(null)} />
+  if (creating)
+    return <Creator name={creating.name} onBack={() => setCreating(null)} onDone={(a) => { setRun({ profile: creating, state: newGame(creating.name, a) }); setCreating(null) }} />
+  return <Title store={store} onPlay={(profile, state) => setRun({ profile, state })} onNew={setCreating} />
 }
