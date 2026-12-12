@@ -90,7 +90,7 @@ for ri, r in enumerate(rows):
         am = a.resize((lw, lh), Image.BOX).point(lambda v: 255 if v > 127 else 0)
         q = small.quantize(colors=20, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB')
         sp = q.load(); mpx = am.load()
-        pink = lambda c: c[0] > 110 and c[2] > 110 and c[1] < min(c[0], c[2]) - 30 and abs(c[0]-c[2]) < 70
+        pink = lambda c: c[0] > 110 and c[2] > 110 and c[1] < min(c[0], c[2]) - 70 and abs(c[0]-c[2]) < 70
         for _ in range(2):  # strip magenta-tinted edge pixels (interior purples are kept)
             for j in range(lh):
                 for i in range(lw):

@@ -31,7 +31,7 @@ function build(): number[][] {
   for (let y = 12; y <= 19; y++) { m[y][8] = T.FENCE; m[y][19] = T.FENCE }
   m[12][13] = T.PATH
   // stations
-  m[6][8] = T.KITCHEN; m[6][10] = T.FLOWERS; m[6][6] = T.BOX; m[9][14] = T.STALL; m[8][24] = T.SHRINE
+  m[6][8] = T.KITCHEN; m[6][11] = T.FLOWERS; m[6][6] = T.BOX; m[9][14] = T.STALL; m[8][24] = T.SHRINE
   // orchard + woodland (fruit trees are at FRUIT_TREES positions: 12,8 / 16,6 / 23,15)
   put(12, 8, T.TREE); put(16, 6, T.BLOSSOM); put(23, 15, T.TREE)
   for (const [x, y] of [[12, 3], [14, 4], [9, 3], [17, 3], [20, 8], [22, 12], [24, 13], [26, 15], [22, 17], [25, 18], [27, 12], [3, 14], [4, 16], [2, 18], [5, 18], [6, 14], [20, 15], [21, 19], [11, 8]]) put(x, y, T.TREE)
@@ -43,7 +43,7 @@ function build(): number[][] {
 export const MAP = build()
 const SOLID = new Set<number>([T.WATER, T.TREE, T.BLOSSOM, T.FENCE, T.WALL, T.ROOF, T.DOOR, T.STALL, T.BOX, T.KITCHEN, T.FLOWERS, T.SHRINE, T.BUSH, T.ROCK])
 export type Station = 'shop' | 'box' | 'kitchen' | 'flowers' | 'shrine' | 'bed'
-export const STATIONS: Record<string, Station> = { '14,9': 'shop', '6,6': 'box', '8,6': 'kitchen', '10,6': 'flowers', '24,8': 'shrine', '4,4': 'bed' }
+export const STATIONS: Record<string, Station> = { '14,9': 'shop', '6,6': 'box', '8,6': 'kitchen', '11,6': 'flowers', '24,8': 'shrine', '4,4': 'bed' }
 export const treeAt = (tx: number, ty: number) => FRUIT_TREES.find((t) => t.x === tx && t.y === ty)
 
 export const isSolid = (tx: number, ty: number) => tx < 0 || ty < 0 || tx >= W || ty >= H || SOLID.has(MAP[ty][tx])

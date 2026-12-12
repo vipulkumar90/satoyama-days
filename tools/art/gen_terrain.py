@@ -1,5 +1,5 @@
 """Builds Kenney-palette terrain autotiles: water, soil, wet soil, path.
-Each material -> 16 tiles indexed by mask of sides that touch GRASS (N=1,E=2,S=4,W=8). Row-major 16x1 strip per material."""
+Each material -> 256 tiles indexed by mask: sides touching GRASS (N=1,E=2,S=4,W=8) + inner-corner grass diagonals (NE=16,SE=32,SW=64,NW=128)."""
 from PIL import Image
 import sys
 HERE = sys.argv[1]
@@ -23,11 +23,16 @@ def make(mat, mask):
     base, spk, rim, shore = MAT[mat]
     img = Image.new('RGBA', (16,16)); px = img.load()
     N, E, S, W = (mask&1, mask&2, mask&4, mask&8)
+    NE, SE, SW, NW = (mask&16, mask&32, mask&64, mask&128)  # inner corners: both sides material, diagonal is grass
     def inside(x, y):  # is pixel part of the material shape
         if N and y < L: return False
         if S and y > 15-L: return False
         if W and x < L: return False
         if E and x > 15-L: return False
+        if NE and x > 15-L and y < L: return False
+        if SE and x > 15-L and y > 15-L: return False
+        if SW and x < L and y > 15-L: return False
+        if NW and x < L and y < L: return False
         # round corners where two land sides meet
         for cond, cx, cy in ((N and W,L,L),(N and E,15-L,L),(S and W,L,15-L),(S and E,15-L,15-L)):
             if cond:
@@ -50,9 +55,10 @@ def make(mat, mask):
             if not inside(x, y):
                 if any(0 <= x+dx < 16 and 0 <= y+dy < 16 and inside(x+dx, y+dy) for dx, dy in ((1,0),(-1,0),(0,1),(0,-1))): op[x,y] = shore + (255,)
     return out
-sheet = Image.new('RGBA', (16*16, 16*len(MAT)))
+# 256 masks per material, 16 per row: tile for mask m of material r is at column m%16, row r*16 + m//16
+sheet = Image.new('RGBA', (16*16, 16*16*len(MAT)))
 for r, mat in enumerate(MAT):
-    for m in range(16): sheet.paste(make(mat, m), (m*16, r*16))
+    for m in range(256): sheet.paste(make(mat, m), ((m % 16)*16, (r*16 + m//16)*16))
 sheet.save(f'{HERE}/gen/terrain.png')
 sheet.resize((sheet.width*5, sheet.height*5), Image.NEAREST).save(f'{HERE}/gen/terrain_5x.png')
 print('ok', len(grass), 'plain grass tiles')

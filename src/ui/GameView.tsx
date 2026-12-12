@@ -5,6 +5,7 @@ import { isMuted, setMuted, sfx } from '../core/sfx'
 import { startMusic, stopMusic } from '../core/music'
 import type { Profile, SaveMeta, SaveStore, Slot } from '../core/save'
 import { TILE } from '../game/tileTypes'
+import { autoMask } from '../art/autotile'
 import { buildGround } from '../art/ground'
 import { canopy, FRUIT_SPOTS, getScene } from '../art/objects'
 import { applyLight } from '../art/lighting'
@@ -122,7 +123,7 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
         const [tx, ty] = k.split(',').map(Number)
         const dx = tx * TILE - camX, dy = ty * TILE - camY
         if (!vis(dx, dy, TILE, TILE)) continue
-        g.drawImage(soil.watered ? scene.wet : scene.soil, dx, dy)
+        g.drawImage(scene.soilTile(soil.watered, autoMask((ox, oy) => !s.soil[`${tx + ox},${ty + oy}`])), dx, dy)
       }
       type Ent = { y: number; draw: () => void }
       const ents: Ent[] = []
@@ -133,7 +134,7 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
           g.drawImage(o.sprite, ox, oy)
           const ft = FRUIT_TREES.find((f) => f.x === o.tx && f.y === o.ty)
           if (ft && season === ft.season && s.day >= (s.trees[ft.id] ?? 0)) {
-            const [cx, cy] = canopy(o.tx, o.ty)
+            const [cx, cy] = canopy(o)
             FRUIT_SPOTS.forEach(([fx, fy]) => { g.fillStyle = '#33241c'; g.fillRect(cx + fx - camX - 1, cy + fy - camY - 1, 5, 5); g.fillStyle = ft.color; g.fillRect(cx + fx - camX, cy + fy - camY, 3, 3); g.fillStyle = '#ffffffaa'; g.fillRect(cx + fx - camX, cy + fy - camY, 1, 1) })
           }
         } })
@@ -148,8 +149,8 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
         ents.push({ y: (ty + 1) * TILE - 1, draw: () => drawCrop(g, dx, dy, def, age) })
       }
       const shadow = (x: number, y: number, rx: number) => { g.globalAlpha = 0.28; ellipse(g, '#201208', Math.round(x), Math.round(y), rx, 2); g.globalAlpha = 1 }
-      for (const w of s.wild) ents.push({ y: w.y, draw: () => { shadow(w.x - camX, w.y - camY, 6); outlined(g, w.x - camX, w.y - camY, (c, ax, ay) => drawAnimal(c, ax, ay, w.species, 2, Math.floor(now / 500))) } })
-      for (const p of s.pets) ents.push({ y: p.y, draw: () => { shadow(p.x - camX, p.y - camY, 6); outlined(g, p.x - camX, p.y - camY, (c, ax, ay) => drawAnimal(c, ax, ay, p.species, petFacing(p, s), Math.floor(walk))) } })
+      for (const w of s.wild) ents.push({ y: w.y, draw: () => { shadow(w.x - camX, w.y - camY, 6); drawAnimal(g, w.x - camX, w.y - camY, w.species, 2, Math.floor(now / 500)) } })
+      for (const p of s.pets) ents.push({ y: p.y, draw: () => { shadow(p.x - camX, p.y - camY, 6); drawAnimal(g, p.x - camX, p.y - camY, p.species, petFacing(p, s), Math.floor(walk)) } })
       ents.push({ y: s.player.y, draw: () => { shadow(s.player.x - camX, s.player.y - camY, 6); outlined(g, s.player.x - camX, s.player.y - camY, (c, ax, ay) => drawPlayer(c, ax, ay, s.player.facing, Math.floor(walk), s.appearance)) } })
       ents.sort((a, b) => a.y - b.y)
       for (const e of ents) e.draw()
