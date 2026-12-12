@@ -22,15 +22,29 @@ import { FlowerStand, Kitchen } from './Craft'
 import { Guide, Intro, Shrine } from './Story'
 import { advanceClock, clockText, H, seasonIndex, seasonOf, step, W } from '../game/world'
 import { endDay, interact } from '../game/farm'
+import { Hotbar, seedSlots } from './Hotbar'
+import { previewAction } from '../game/preview'
 import { TouchControls } from './TouchControls'
 import { Bag, Modal, ShipBox, Shop, SleepPrompt } from './Panels'
 
 // Logical view size is chosen from the screen (see fit()): phones get a taller, closer view; big screens see more of the map.
 const SEASON_ICON: Record<string, string> = { Spring: '🌸', Summer: '🌻', Autumn: '🍁', Winter: '❄️' }
+/** Corner brackets around the tile the action button will use. */
+const ACT_COLOR: Record<string, string> = { shop: '#fdbe53', box: '#fdbe53', kitchen: '#fdbe53', flowers: '#fdbe53', shrine: '#fdbe53', sleep: '#fdbe53', growing: '#8b9bb4', unripe: '#8b9bb4', needSeed: '#8b9bb4' }
+function bracket(g: CanvasRenderingContext2D, x: number, y: number, color: string) {
+  const L = 4 // arm length
+  for (const [fill, o] of [['#3f2631', 1], [color, 0]] as const) {
+    g.fillStyle = fill
+    for (const [cx, cy, dx, dy] of [[x, y, 1, 1], [x + 16, y, -1, 1], [x, y + 16, 1, -1], [x + 16, y + 16, -1, -1]] as const) {
+      g.fillRect((dx > 0 ? cx : cx - L) - o, (dy > 0 ? cy : cy - 1) - o, L + 2 * o, 1 + 2 * o) // horizontal arm
+      g.fillRect((dx > 0 ? cx : cx - 1) - o, (dy > 0 ? cy : cy - L) - o, 1 + 2 * o, L + 2 * o) // vertical arm
+    }
+  }
+}
 type PanelId = null | 'menu' | 'bag' | 'shop' | 'box' | 'sleep' | 'kitchen' | 'flowers' | 'shrine' | 'taming' | 'pets' | 'intro' | 'guide'
 
 export function GameView({ profile, initial, store, onExit }: { profile: Profile; initial: GameState; store: SaveStore; onExit: () => void }) {
-  const view = useRef({ w: 240, h: 160 }).current
+  const view = useRef({ w: 240, h: 160, k: 2, camX: 0, camY: 0 }).current
   const canvas = useRef<HTMLCanvasElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const [s] = useState(() => { const g = structuredClone(initial); if (!g.wild.length) spawnWild(g); return g })
@@ -41,6 +55,9 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
   const [panel, setPanelState] = useState<PanelId>(null)
   const [hud, setHud] = useState({ day: 1, time: '06:00', season: 'Spring', gold: 0, seed: '' })
   const [toast, setToast] = useState('')
+  const [promptId, setPromptId] = useState('')
+  const promptRef = useRef('')
+  const [coarse] = useState(() => matchMedia('(pointer: coarse)').matches)
   const [saves, setSaves] = useState<SaveMeta[]>([])
   const [, setTick] = useState(0)
   useEffect(() => { startMusic(hud.season); return stopMusic }, [hud.season])
@@ -73,6 +90,7 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
       const el = wrap.current!, pad = parseFloat(getComputedStyle(el).paddingBottom) || 0
       const aw = el.clientWidth, ah = el.clientHeight - pad
       const k = Math.max(2, Math.min(4, Math.floor((aw / 180) * 4) / 4))
+      view.k = k
       view.w = Math.max(64, Math.floor(aw / k)); view.h = Math.max(64, Math.floor(ah / k))
       cv.width = view.w; cv.height = view.h // resizing resets context state
       g.imageSmoothingEnabled = false
@@ -84,16 +102,24 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
     refreshHud()
 
     let raf = 0, last = performance.now(), walk = 0, hudT = 0, autoT = 0
+    const cam = { x: 0, y: 0, init: false }
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       if (input.takeMenu()) setPanel(panelRef.current ? null : 'menu')
       if (input.takeBag()) setPanel(panelRef.current === 'bag' ? null : panelRef.current ? panelRef.current : 'bag')
+      const sl = input.takeSlot()
+      if (sl && !panelRef.current) { const pick = seedSlots(s)[sl - 1]; if (pick) { s.seed = pick.c.id; bump() } }
       if (!panelRef.current) {
-        const d = input.dir()
+        let d = input.dir()
+        const tg = input.target()
+        if (d.x || d.y) input.clearTarget()
+        else if (tg) { const ex = tg.x - s.player.x, ey = tg.y - s.player.y; if (Math.hypot(ex, ey) < 2) input.clearTarget(); else d = { x: ex, y: ey } }
         updatePets(s, dt)
-        if (step(s, d.x, d.y, dt)) walk += dt * 8
+        const run = input.running()
+        if (step(s, d.x, d.y, dt, run ? 1.6 : 1)) walk += dt * (run ? 11 : 8)
+        else if (tg) input.clearTarget() // blocked: give up on the tapped spot
         if (input.takeAct()) {
           const a = interact(s)
           if (a.msg) say(a.msg)
@@ -108,7 +134,10 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
 
       const VW = view.w, VH = view.h
       const follow = (p: number, world: number, v: number) => (world <= v ? Math.round(-(v - world) / 2) : Math.max(0, Math.min(world - v, Math.round(p - v / 2))))
-      const camX = follow(s.player.x, W * TILE, VW), camY = follow(s.player.y - 8, H * TILE, VH)
+      const goalX = follow(s.player.x, W * TILE, VW), goalY = follow(s.player.y - 8, H * TILE, VH)
+      if (!cam.init || reduce) { cam.x = goalX; cam.y = goalY; cam.init = true } else { const a = 1 - Math.exp(-dt * 9); cam.x += (goalX - cam.x) * a; cam.y += (goalY - cam.y) * a }
+      const camX = Math.round(cam.x), camY = Math.round(cam.y)
+      view.camX = camX; view.camY = camY
       const season = seasonIndex(s.day), wf = reduce ? 0 : Math.floor(now / 700) % 2
       const gk = `${season}:${wf}`
       let ground = grounds.get(gk)
@@ -154,6 +183,9 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
       ents.push({ y: s.player.y, draw: () => { shadow(s.player.x - camX, s.player.y - camY, 6); outlined(g, s.player.x - camX, s.player.y - camY, (c, ax, ay) => drawPlayer(c, ax, ay, s.player.facing, Math.floor(walk), s.appearance)) } })
       ents.sort((a, b) => a.y - b.y)
       for (const e of ents) e.draw()
+      const pv = panelRef.current ? null : previewAction(s)
+      if ((pv?.id ?? '') !== promptRef.current) { promptRef.current = pv?.id ?? ''; setPromptId(promptRef.current) }
+      if (pv && (reduce || Math.floor(now / 450) % 2 === 0)) bracket(g, pv.target[0] * TILE - camX, pv.target[1] * TILE - camY, ACT_COLOR[pv.id] ?? '#ffffff')
       drawSpecks(g, specks, VW, VH, dt, now, season, mins, reduce)
       applyLight(g, VW, VH, mins)
       hudT += dt
@@ -183,7 +215,9 @@ export function GameView({ profile, initial, store, onExit }: { profile: Profile
         <button className="btn small" onClick={() => setPanel('bag')} aria-label={t('bag')} title={t('gameview.planting', { seed: hud.seed })}>🎒</button>
         <button className="btn small" onClick={() => setPanel('menu')} aria-label={t('gameview.menu')}>☰</button>
       </header>
-      <div className="stage" ref={wrap}><canvas ref={canvas} aria-label={t('gameview.farm')} /></div>
+      <div className="stage" ref={wrap}><canvas ref={canvas} aria-label={t('gameview.farm')} onPointerDown={(e) => { if (panelRef.current) return; const r = e.currentTarget.getBoundingClientRect(); input.setTarget(view.camX + (e.clientX - r.left) / view.k, view.camY + (e.clientY - r.top) / view.k) }} /></div>
+      <Hotbar s={s} bump={bump} />
+      {promptId && !panel && <div className="prompt" role="status"><kbd>{coarse ? 'A' : 'E'}</kbd> {t(`prompt.${promptId}`)}</div>}
       <TouchControls input={input} />
       {toast && <div className="toast" role="status">{toast}</div>}
       {panel === 'bag' && <Bag {...P} />}

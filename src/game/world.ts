@@ -73,9 +73,9 @@ const blocked = (x: number, y: number) => {
 }
 
 /** Moves along each axis separately so the player slides along walls. Returns true if moved. */
-export function step(s: GameState, dx: number, dy: number, dt: number): boolean {
+export function step(s: GameState, dx: number, dy: number, dt: number, speed = 1): boolean {
   if (!dx && !dy) return false
-  const len = Math.hypot(dx, dy), vx = (dx / len) * SPEED * dt, vy = (dy / len) * SPEED * dt
+  const len = Math.hypot(dx, dy), vx = (dx / len) * SPEED * speed * dt, vy = (dy / len) * SPEED * speed * dt
   const p = s.player
   if (Math.abs(dx) >= Math.abs(dy)) p.facing = (dx < 0 ? 1 : 2) as Facing; else p.facing = (dy < 0 ? 3 : 0) as Facing
   let moved = false

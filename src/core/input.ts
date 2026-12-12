@@ -1,15 +1,16 @@
-const KEYS: Record<string, 'up' | 'down' | 'left' | 'right' | 'act' | 'menu' | 'bag'> = {
+const KEYS: Record<string, 'up' | 'down' | 'left' | 'right' | 'act' | 'menu' | 'bag' | 'run'> = {
   ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down',
   ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right',
-  ' ': 'act', e: 'act', E: 'act', Enter: 'act', Escape: 'menu', m: 'menu', M: 'menu', b: 'bag', B: 'bag',
+  ' ': 'act', e: 'act', E: 'act', Enter: 'act', Escape: 'menu', m: 'menu', M: 'menu', b: 'bag', B: 'bag', Shift: 'run',
 }
 export type Btn = 'up' | 'down' | 'left' | 'right'
 
 /** Keyboard + on-screen pad feed the same state, so PC and phone share one code path. */
 export function createInput() {
   const held = new Set<string>()
-  let act = false, menu = false, bag = false
+  let act = false, menu = false, bag = false, slot = 0, target: { x: number; y: number } | null = null
   const onDown = (e: KeyboardEvent) => {
+    if (/^[1-9]$/.test(e.key) && !(e.target instanceof HTMLElement && /INPUT|TEXTAREA/.test(e.target.tagName))) { slot = Number(e.key); return }
     const k = KEYS[e.key]
     if (!k || (e.target instanceof HTMLElement && /INPUT|TEXTAREA/.test(e.target.tagName))) return
     e.preventDefault()
@@ -27,6 +28,11 @@ export function createInput() {
     takeAct: () => { const v = act; act = false; return v },
     pressBag: () => void (bag = true),
     takeBag: () => { const v = bag; bag = false; return v },
+    takeSlot: () => { const v = slot; slot = 0; return v },
+    running: () => held.has('run'),
+    setTarget: (x: number, y: number) => void (target = { x, y }),
+    clearTarget: () => void (target = null),
+    target: () => target,
     takeMenu: () => { const v = menu; menu = false; return v },
     detach: () => { removeEventListener('keydown', onDown); removeEventListener('keyup', onUp); removeEventListener('blur', clear) },
   }

@@ -30,3 +30,7 @@ export const tile = (cx: number, cy: number, w = 1, h = 1) => once(`k${cx},${cy}
 export const terrainTile = (mat: Mat, mask: number) => once(`t${mat}${mask}`, () => cut(terrain!, (mask % 16) * 16, (ROW[mat] * 16 + (mask >> 4)) * 16, 16, 16))
 /** Generated sprite by `sheet/key`, e.g. `crops/daikon-4`, `animals/fox-right`, `shrine/stall`, `icons/coin`. */
 export const sprite = (key: string) => { const s = sprites.get(key); if (!s) throw new Error(`unknown sprite ${key}`); return s }
+
+const urls = new Map<string, string>()
+/** Data URL of a generated sprite, for <img> icons in the HUD. */
+export const spriteUrl = (key: string) => { let u = urls.get(key); if (!u) { u = sprite(key).toDataURL(); urls.set(key, u) } return u }

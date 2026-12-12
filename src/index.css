@@ -62,3 +62,15 @@ h3 { margin: 6px 0 0; font-size: 14px; }
 @media (max-width: 480px) { .hud { gap: 4px; padding-inline: 6px; } .hud .btn.small { width: 34px; } .hud .gold { font-size: 12px; } }
 .hud .short { display: none; }
 @media (max-width: 480px) { .hud .long { display: none; } .hud .short { display: inline; } }
+
+.hotbar { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; background: rgba(59,42,32,.82); border: 3px solid var(--woodD); max-width: 96vw; }
+.hotbar.empty { padding: 6px 10px; color: #fff8e6; font-size: 12px; }
+.slot { position: relative; width: 40px; height: 40px; padding: 0; background: #fff8e6; border: 2px solid var(--woodD); display: grid; place-items: center; cursor: pointer; }
+.slot[aria-pressed='true'] { background: #dff0c8; outline: 3px solid #fdbe53; outline-offset: 0; }
+.slot img { width: 28px; height: 28px; object-fit: contain; image-rendering: pixelated; }
+.slot i, .slot b { position: absolute; font: 700 10px ui-monospace, monospace; font-style: normal; color: var(--ink); }
+.slot i { top: 1px; left: 3px; } .slot b { right: 3px; bottom: 1px; }
+.prompt { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); padding: 5px 10px; background: var(--paper); border: 3px solid var(--woodD); font-size: 13px; white-space: nowrap; pointer-events: none; }
+.prompt kbd { display: inline-block; min-width: 20px; padding: 0 4px; text-align: center; background: var(--leaf); color: #fff; border: 2px solid var(--woodD); font: inherit; font-weight: 700; }
+@media (pointer: coarse) { .hotbar { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 120px); } .prompt { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 176px); } .stage { padding-bottom: 0; } }
+@media (max-width: 480px) { .slot { width: 34px; height: 34px; } .slot img { width: 24px; height: 24px; } }
