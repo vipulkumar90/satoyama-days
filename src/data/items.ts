@@ -22,9 +22,9 @@ export const cropDef = (id: string) => CROPS.find((c) => c.id === id)
 
 /** Orchard trees on the map: fruit ripens every 2 days while in season. */
 export const FRUIT_TREES = [
-  { id: 'persimmon', name: 'Persimmon', jp: '柿', icon: '🍊', season: S.autumn, price: 60, x: 12, y: 8, color: '#e8802a' },
-  { id: 'ume', name: 'Ume plum', jp: '梅', icon: '🫐', season: S.spring, price: 45, x: 16, y: 6, color: '#b8587a' },
-  { id: 'mikan', name: 'Mikan', jp: '蜜柑', icon: '🍊', season: S.winter, price: 50, x: 23, y: 15, color: '#f0a030' },
+  { id: 'persimmon', name: 'Persimmon', jp: '柿', icon: '🍊', season: S.autumn, price: 60, x: 28, y: 10, color: '#e8802a' },
+  { id: 'ume', name: 'Ume plum', jp: '梅', icon: '🫐', season: S.spring, price: 45, x: 31, y: 9, color: '#b8587a' },
+  { id: 'mikan', name: 'Mikan', jp: '蜜柑', icon: '🍊', season: S.winter, price: 50, x: 50, y: 24, color: '#f0a030' },
 ] as const
 
 export type Dish = { id: string; name: string; icon: string; needs: Record<string, number>; price: number }

@@ -89,3 +89,15 @@ describe('blocked localStorage', () => {
     }
   })
 })
+
+describe('map migration', () => {
+  it('moves an old-map field onto the new field and sends player and pets home', async () => {
+    const { normalize } = await import('../game/state')
+    const s = normalize({ name: 'Old', soil: { '9,13': { watered: true, crop: { id: 'daikon', age: 1 } } }, player: { x: 150, y: 220, facing: 1 }, wild: [{ id: 'w', species: 'fox', x: 1, y: 1 }] })
+    expect(s.soil['12,18']?.crop?.id).toBe('daikon')
+    expect(s.soil['9,13']).toBeUndefined()
+    expect(s.player.x).toBe(4 * 16 + 8)
+    expect(s.wild).toEqual([])
+    expect(normalize(s).soil['12,18']).toBeDefined() // already migrated: stays put
+  })
+})

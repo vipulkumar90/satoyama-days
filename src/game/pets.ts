@@ -26,14 +26,14 @@ export function updatePets(s: GameState, dt: number, rand: () => number = Math.r
 }
 export const petFacing = (p: Pet, s: GameState) => (s.player.x < p.x ? 1 : 2)
 
-/** Spawns 2-3 wild animals on open grass away from the farm field, paths and the player. Replaces yesterday's. */
+/** Spawns 2-3 wild animals on open grass 3-22 tiles from the player, away from the farm field and paths. Replaces yesterday's. */
 export function spawnWild(s: GameState, rand: () => number = Math.random) {
   s.wild = []
   const n = 2 + Math.floor(rand() * 2)
   for (let tries = 0; s.wild.length < n && tries < 200; tries++) {
     const tx = 1 + Math.floor(rand() * (W - 2)), ty = 1 + Math.floor(rand() * (H - 2))
     const tile = MAP[ty][tx]
-    if (isSolid(tx, ty) || inField(tx, ty) || tile === T.PATH || Math.hypot(tx * TILE - s.player.x, ty * TILE - s.player.y) < 48) continue
+    if (isSolid(tx, ty) || inField(tx, ty) || tile === T.PATH || (d => d < 48 || d > 22 * TILE)(Math.hypot(tx * TILE - s.player.x, ty * TILE - s.player.y))) continue
     const id = WILD_IDS[Math.floor(rand() * WILD_IDS.length)]
     s.wild.push({ id: `w${s.day}-${s.wild.length}`, species: id, x: tx * TILE + 8, y: ty * TILE + 14 })
   }

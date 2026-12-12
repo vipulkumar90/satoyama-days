@@ -34,7 +34,7 @@ export function runSelfTests(): Record<string, Check> {
     return !!pickle(s, 'daikon') && !!jam(s, 'strawberry') && cook(s, 'nabe') === null // daikon is already used, so nabe must fail
   })
   check('taming-band-widens-for-favourite', () => isHit((1 - 0.2) * RING_T, true) && !isHit((1 - 0.2) * RING_T, false))
-  check('old-saves-load', () => normalize({ name: 'Old', tilled: ['9,13'] }).soil['9,13'] !== undefined)
+  check('old-saves-load', () => normalize({ name: 'Old', tilled: ['9,13'] }).soil['12,18'] !== undefined) // v1 tilled list, shifted onto the new field
   return out
 }
 

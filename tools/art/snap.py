@@ -98,11 +98,12 @@ for ri, r in enumerate(rows):
         # darkest colour present in the sprite = its outline -> Kenney outline
         dark = min((sp[i, j] for i in range(lw) for j in range(lh) if mpx[i, j]), key=lambda c: sum(c), default=None)
         o = Image.new('RGBA', (lw, lh), (0, 0, 0, 0)); op = o.load()
+        edge = lambda i, j: any(not (0 <= i+a < lw and 0 <= j+b < lh and mpx[i+a, j+b]) for a, b in ((1,0),(-1,0),(0,1),(0,-1)))
         for j in range(lh):
             for i in range(lw):
                 if mpx[i, j]:
                     c = sp[i, j]
-                    op[i, j] = (OUTLINE if sum(c) <= sum(dark) + 40 else c) + (255,)
+                    op[i, j] = (OUTLINE if sum(c) <= sum(dark) + 40 or (edge(i, j) and 0.3*c[0] + 0.59*c[1] + 0.11*c[2] < 110) else c) + (255,)
         name = f'r{ri:02d}c{ci:02d}.png'; o.save(f'{out}/{name}')
         meta.append({'file': name, 'row': ri, 'col': ci, 'w': lw, 'h': lh})
 json.dump({'pixel': P, 'sprites': meta}, open(f'{out}/index.json', 'w'), indent=1)

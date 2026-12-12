@@ -2,6 +2,7 @@ import { SEASON_PAL } from './palette'
 import { ctx, hash, make } from './pixel'
 import { sprite, terrainTile, tile } from './assets'
 import { keyGrass, tintBigTree, tintGround, tintTree } from './tint'
+import { FRUIT_TREES } from '../data/items'
 import { MAP, H, W } from '../game/world'
 import { T, TILE } from '../game/tileTypes'
 
@@ -43,7 +44,7 @@ export function getScene(season: number): Scene {
     // anchored at the bottom centre of tile (tx, ty)
     objects.push({ sprite: s, x: tx * TILE + 8 - Math.round(s.width / 2), y: (ty + 1) * TILE - s.height, sortY: (ty + 1) * TILE, tx, ty, kind })
   }
-  const orchardAt = new Set(['12,8', '23,15'])
+  const orchardAt = new Set(FRUIT_TREES.filter((f) => f.id !== 'ume').map((f) => `${f.x},${f.y}`))
   for (let ty = 0; ty < H; ty++)
     for (let tx = 0; tx < W; tx++) {
       const k = MAP[ty][tx], v = Math.floor(hash(tx, ty, 3) * 3)

@@ -18,7 +18,7 @@ MAT = {  # base, speckle, rim (inner edge line), shore (outer ring 1px)
  'path':    (H('#eaa56c'), H('#fdbe53'), H('#cf8254'), H('#bd6c4a')),
 }
 L = 4  # grass margin on a shore side
-R = 4  # corner radius
+R = 3  # corner radius (3 keeps 8px-wide dead ends round, not pointed)
 def make(mat, mask):
     base, spk, rim, shore = MAT[mat]
     img = Image.new('RGBA', (16,16)); px = img.load()
