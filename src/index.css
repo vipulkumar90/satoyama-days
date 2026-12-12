@@ -37,3 +37,10 @@ canvas { image-rendering: pixelated; background: #000; }
 .swatch { width: 32px; height: 32px; border: 3px solid var(--woodD); border-radius: 2px; cursor: pointer; padding: 0; }
 .swatch[aria-pressed='true'] { outline: 3px solid var(--ink); outline-offset: 1px; }
 @media (max-width: 480px) { .swatch { width: 36px; height: 36px; } }
+.panel.wide { width: min(94vw, 460px); max-height: 86dvh; overflow: auto; }
+.row.between { justify-content: space-between; align-items: center; }
+.list { display: grid; gap: 6px; } .muted { margin: 0; opacity: .75; font-size: 13px; }
+.item { display: flex; justify-content: space-between; padding: 8px 12px; border: 2px dashed var(--woodD); }
+.good { color: #2d7a3e; font-weight: bold; }
+.btn[aria-pressed='true'] { background: #dff0c8; border-color: #2d7a3e; }
+h3 { margin: 6px 0 0; font-size: 14px; }

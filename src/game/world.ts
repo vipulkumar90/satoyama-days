@@ -1,5 +1,6 @@
 import { T } from '../art/tiles'
 import type { Facing, GameState } from './state'
+import { FRUIT_TREES } from '../data/items'
 
 export const W = 30
 export const H = 22
@@ -24,11 +25,15 @@ function build(): number[][] {
   for (let y = 12; y <= 19; y++) { m[y][8] = T.FENCE; m[y][19] = T.FENCE }
   m[12][13] = T.GRASS
   for (let y = 11; y <= 12; y++) m[y][13] = T.PATH
+  m[6][8] = T.KITCHEN; m[6][10] = T.FLOWERS; m[6][6] = T.BOX; m[9][14] = T.STALL; m[8][24] = T.SHRINE
   m[7][10] = T.BLOSSOM; m[8][12] = T.TREE; m[6][16] = T.BLOSSOM; m[15][23] = T.TREE; m[16][25] = T.BLOSSOM
   return m
 }
 export const MAP = build()
-const SOLID = new Set<number>([T.WATER, T.TREE, T.BLOSSOM, T.FENCE, T.WALL, T.ROOF, T.DOOR])
+const SOLID = new Set<number>([T.WATER, T.TREE, T.BLOSSOM, T.FENCE, T.WALL, T.ROOF, T.DOOR, T.STALL, T.BOX, T.KITCHEN, T.FLOWERS, T.SHRINE])
+export type Station = 'shop' | 'box' | 'kitchen' | 'flowers' | 'shrine' | 'bed'
+export const STATIONS: Record<string, Station> = { '14,9': 'shop', '6,6': 'box', '8,6': 'kitchen', '10,6': 'flowers', '24,8': 'shrine', '4,4': 'bed' }
+export const treeAt = (tx: number, ty: number) => FRUIT_TREES.find((t) => t.x === tx && t.y === ty)
 
 export const isSolid = (tx: number, ty: number) => tx < 0 || ty < 0 || tx >= W || ty >= H || SOLID.has(MAP[ty][tx])
 const blocked = (x: number, y: number) => {
@@ -58,25 +63,14 @@ export function facingTile(s: GameState): [number, number] {
 
 export const inField = (tx: number, ty: number) => tx >= FIELD.x0 && tx <= FIELD.x1 && ty >= FIELD.y0 && ty <= FIELD.y1
 
-/** Hoe: till the grass tile in front, if it is inside the field. */
-export function till(s: GameState): boolean {
-  const [tx, ty] = facingTile(s)
-  const k = `${tx},${ty}`
-  if (!inField(tx, ty) || isSolid(tx, ty) || s.tilled.includes(k)) return false
-  s.tilled.push(k)
-  return true
-}
-
-/** Advances the clock; returns true when a new day starts (time resets to 06:00). */
+/** Advances the clock; returns true at 22:00 (the caller runs endDay, which starts the next day). */
 export function advanceClock(s: GameState, dt: number): boolean {
-  s.minutes += dt * MINUTES_PER_SECOND
-  if (s.minutes < DAY_MINUTES) return false
-  s.minutes = 0
-  s.day += 1
-  return true
+  s.minutes = Math.min(DAY_MINUTES, s.minutes + dt * MINUTES_PER_SECOND)
+  return s.minutes >= DAY_MINUTES
 }
 
-export const seasonOf = (day: number) => SEASONS[Math.floor(((day - 1) % 28) / 7)]
+export const seasonIndex = (day: number) => Math.floor(((day - 1) % 28) / 7)
+export const seasonOf = (day: number) => SEASONS[seasonIndex(day)]
 export const clockText = (minutes: number) => {
   const m = 6 * 60 + Math.floor(minutes / 10) * 10
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`

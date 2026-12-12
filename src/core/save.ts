@@ -1,4 +1,4 @@
-import { SAVE_VERSION, type GameState } from '../game/state'
+import { normalize, SAVE_VERSION, type GameState } from '../game/state'
 
 /** Async key-value store. Production: window.OpenDesignGameSDK.storage when present, else localStorage. */
 export type KV = {
@@ -74,7 +74,7 @@ export function createSaveStore(kv: KV = localKV, now: () => number = Date.now) 
         if (!raw) return null
         const f = JSON.parse(raw) as SaveFile
         if (!f || typeof f.version !== 'number' || f.version > SAVE_VERSION || !f.state) return null
-        return f.state // shortcut: no migrations yet; add a version->version map when SAVE_VERSION > 1
+        return normalize(f.state)
       } catch {
         return null
       }
