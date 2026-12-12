@@ -69,10 +69,14 @@ export function drawPlayer(g: CanvasRenderingContext2D, x: number, y: number, fa
   const ox = Math.round(x) - 6, oy = Math.round(y) - 20, bob = frame % 2 ? 1 : 0
   const r: R = (c, dx, dy, w, h) => { g.fillStyle = c; g.fillRect(ox + dx, oy + dy, w, h) }
   if (facing !== 0) hairBack(r, a.hair, hair)
-  r(C.ink, 2 + bob, 16, 3, 3); r(C.ink, 7 - bob, 16, 3, 3)
+  r('#5a3b2a', 2 + bob, 16, 3, 3); r('#5a3b2a', 7 - bob, 16, 3, 3); r(C.ink, 2 + bob, 18, 3, 1); r(C.ink, 7 - bob, 18, 1 + 2, 1)
   outfit(r, a.outfit, out)
-  r(skin, 0, 10 + bob, 2, 4); r(skin, 10, 10 + (1 - bob), 2, 4)
+  r(shade(out, 0.78), 2, 15, 8, 1); r(shade(out, 1.18), 2, 9, 8, 1) // hem shadow, shoulder light
+  r(skin, 0, 10 + bob, 2, 4); r(skin, 10, 10 + (1 - bob), 2, 4); r(shade(skin, 0.85), 0, 13 + bob, 2, 1); r(shade(skin, 0.85), 10, 13 + (1 - bob), 2, 1)
   for (const [fx, fy, fw, fh] of FACE[a.face]) r(skin, fx, fy, fw, fh)
+  r(shade(skin, 0.88), 3, 8, 6, 1) // chin shade
   eyes(r, a.eyes, eye, facing)
+  if (facing === 0) { r('#f08a8a', 3, 7, 1, 1); r('#f08a8a', 8, 7, 1, 1) } // blush
   hairFront(r, a.hair, hair, facing)
+  if (facing !== 3) r(shade(hair, 1.3), 3, 0, 3, 1) // hair highlight
 }

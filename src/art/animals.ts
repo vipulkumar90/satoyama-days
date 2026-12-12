@@ -25,4 +25,5 @@ export function drawAnimal(g: CanvasRenderingContext2D, x: number, y: number, id
   else { r(sp.accent, 9, 0, 2, 2); r(sp.accent, 13, 0, 2, 2) }
   if (id === 'tanuki') r(sp.accent, 10, 3, 5, 2) // mask
   r(C.ink, 12, 3, 1, 2); r(C.ink, 15, 5, 1, 1) // eye, nose
+  r('#ffffff', 12, 3, 1, 1); r('#f4a3a3', 11, 5, 1, 1) // eye glint, cheek
 }
